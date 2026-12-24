@@ -5,13 +5,13 @@
 ## 当前功能
 
 - Spring Boot 4.1.2、Spring MVC、Thymeleaf、MyBatis-Plus 3.5.18 和 MySQL 驱动集成。
-- 接入老师原型的欢迎页和首页：`/`、`/index` 返回 `index` 模板，`/main` 返回 `Main` 模板；本轮仅展示静态原型，不读取数据库。
+- 接入老师原型的欢迎页和首页：`/`、`/index` 返回 `index` 模板，`/main` 返回 `Main` 模板；首页已通过 HomeService 读取数据库。
 - `User` 实体映射 `store_user`，`UserMapper` 提供基础数据访问。
 - `UserService` 按用户名查询，只读取并返回用户展示所需的五个字段，不读取密码散列。
 - `/demo` 返回 UTF-8 文本；`/demo/user` 返回 JSON；`/demo/user/page` 渲染用户查询页面。
 - 用户查询演示接口仅在 `dev` 环境启用，默认用户名为 `alice`，用户不存在时返回 404。
 - `UserServiceTest` 覆盖 DTO 转换、空结果和数据库访问异常原样抛出。
-- `HomeService` 复用 `CategoryMapper`、`ProductMapper` 提供首页取数，暂未接入 Controller 和页面。
+- `HomeService` 复用 `CategoryMapper`、`ProductMapper` 提供首页取数，由 ProductController 传入 Main 模板。
 
 ## 本地运行
 
@@ -37,7 +37,7 @@
 
 欢迎页和首页模板位于 `src/main/resources/templates`，配套 CSS 和两页引用的 14 张图片位于 `src/main/resources/static`；链接使用 Thymeleaf URL 表达式，页面地址不带 `.html`。老师原型目录未修改。
 
-本轮保留原型的静态内容与布局，尚未按 PRD 完成首页动态数据及内容调整。除欢迎页、首页互跳外，分类 `/category`、详情 `/product?sku=...`、登录 `/login`、订单 `/orders`、个人资料 `/profile`、购物车 `/cart` 仅调整为后续页面的预留路径，尚未实现，访问将返回 404；原型的登录、加购等按钮尚不执行真实业务。原型 CSS 引用 Google Fonts，无法访问时会使用备用字体。
+首页分类链接使用 `/category?categoryId=...`，搜索提交到 `/category?keyword=...`，商品链接使用 `/product?id=...`。列表、详情、登录、订单和购物车入口暂未实现。缺失的商品图片统一使用商城 Logo。无商品时分别显示空提示，数据库访问失败返回 HTTP 500 并提供重试入口。
 
 ## 单元测试
 
@@ -57,7 +57,7 @@
 - `findNewArrivals()`：仅查询 `ON_SALE`，按 `created_at DESC, id DESC` 排序，在数据库端 `LIMIT 3`。
 - `findFeaturedProducts()`：仅查询 `ON_SALE`，按 `sort_order ASC, id ASC` 排序，在数据库端 `LIMIT 4`。
 
-商品不足时返回实际数量，不填充或跨栏去重；上架零库存商品仍允许展示。数据库访问异常继续抛出，不能伪装成空列表。限额是代码中的固定值，不接收外部 SQL。此阶段保留现有 Controller 和静态页面，浏览器首页尚未使用这些查询。
+商品不足时返回实际数量，不填充或跨栏去重；上架零库存商品仍允许展示。数据库访问异常继续抛出，不能伪装成空列表。限额是代码中的固定值，不接收外部 SQL。首页使用 Thymeleaf 渲染两级分类、新品和精选。
 
 单独运行首页 Service 单元测试：
 
@@ -66,6 +66,8 @@
 ```
 
 该测试模拟 Mapper，不启动 Spring、Web 服务或数据库；验证两级导航、查询条件/排序/限额、空结果、不足数量、跨栏重复以及异常继续抛出，不代替真实数据库查询及页面验收。本轮通过 Maven 单独运行 9 项测试，全部通过，构建成功。
+
+HomePageTest 使用 MockMvc 验证正常、空数据和数据库异常三种渲染结果。HomePageIntegrationTest 使用 dev 教学库和只读事务，要求已有分类 102 和足够展示两个栏目的上架商品。
 
 ## Mapper 数据库集成测试
 

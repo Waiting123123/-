@@ -4579,3 +4579,22 @@ footer.site-footer {
     gap: 8px;
   }
 }
+
+.category-strip > div {
+  min-width: 0;
+  border-right: 1px solid #eee;
+  overflow-wrap: anywhere;
+}
+.category-strip > div:last-child,
+.category-strip > div a {
+  border-right: 0;
+}
+.category-children {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: .85rem;
+}
+.new-grid > .feature-product:only-child {
+  grid-column: 1 / -1;
+}
