@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import org.csu.mypetstore.service.ProductDetailService;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -26,7 +28,11 @@ public class ProductController {
 
     private final CatalogService catalogService;
 
-    public ProductController(HomeService homeService, ResourceLoader resources, CatalogService catalogService) {
+    private final ProductDetailService details;
+
+    public ProductController(HomeService homeService, ResourceLoader resources, CatalogService catalogService,
+                             ProductDetailService details) {
+        this.details = details;
         this.catalogService = catalogService;
         this.homeService = homeService;
         this.resources = resources;
@@ -70,6 +76,41 @@ public class ProductController {
         return "Category";
     }
 
+    @GetMapping("/product")
+    public String product(@RequestParam(name = "id", required = false) Long id,
+                          Model model, HttpServletResponse response) {
+        if (id == null || id <= 0) {
+            response.setStatus(400);
+            model.addAttribute("problem", "商品编号无效");
+            return "Product";
+        }
+        try {
+            var detail = details.findById(id).orElse(null);
+            if (detail == null) {
+                response.setStatus(404);
+                model.addAttribute("problem", "商品不存在或已下架");
+                return "Product";
+            }
+            Product item = detail.product();
+            Map<String, String> gallery = new LinkedHashMap<>();
+            String cover = coverPath(item);
+            for (var image : detail.album()) {
+                String alt = image.getAltText();
+                gallery.putIfAbsent(imagePath(image.getImagePath()),
+                        alt == null || alt.isBlank() ? item.getName() : alt);
+            }
+            gallery.putIfAbsent(cover, item.getName());
+            model.addAttribute("detail", detail);
+            model.addAttribute("cover", cover);
+            model.addAttribute("gallery", gallery);
+            model.addAttribute("maxQty", Math.min(99, item.getStock()));
+        } catch (DataAccessException ex) {
+            response.setStatus(500);
+            model.addAttribute("problem", "商品加载失败，请稍后重试。");
+        }
+        return "Product";
+    }
+
     @ExceptionHandler(DataAccessException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public String loadFailed(Model model) {
@@ -78,7 +119,10 @@ public class ProductController {
     }
 
     private String coverPath(Product product) {
-        String path = product.getCoverImage();
+        return imagePath(product.getCoverImage());
+    }
+
+    private String imagePath(String path) {
         if (path != null && path.startsWith("images/") && !path.contains("..")
                 && resources.getResource("classpath:/static/" + path).isReadable()) {
             return "/" + path;

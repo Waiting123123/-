@@ -4628,3 +4628,15 @@ footer.site-footer {
 .catalog-empty { padding: 48px 12px; text-align: center; background: white; }
 .catalog-empty a { display: inline-block; margin: 16px 10px; text-decoration: underline; }
 .catalog-intro p, .catalog-product-card h3 { overflow-wrap: anywhere; }
+
+.product-description, .product-purchase .product-lead {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+.product-description { color: #424b54; margin-top: 20px; }
+.product-qty-control input[type=number] { appearance: textfield; }
+.product-qty-control input::-webkit-inner-spin-button { appearance: none; }
+.product-qty-control button:disabled { cursor: default; opacity: .4; }
+.product-thumbs .thumb-btn { flex-shrink: 0; }
+.product-thumbs { overflow: auto; }

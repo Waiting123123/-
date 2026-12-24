@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyPetStore | 商品详情</title>
+  <link rel="stylesheet" href="/css/jpetstore.css" th:href="@{/css/jpetstore.css}" />
+</head>
+<body class="product-page">
+  <div class="mpa-shell product-shell">
+    <header class="site-header home-header product-header">
+      <div class="site-header__top">
+        <a class="brand" href="/main" th:href="@{/main}">
+          <span class="brand__badge"><img src="/images/logo.png" th:src="@{/images/logo.png}" alt="MyPetStore Logo" /></span>
+          <span><b>MyPetStore</b><small>陪它好好生活</small></span>
+        </a>
+        <nav class="top-actions" aria-label="主导航">
+          <a class="nav-link" href="/main" th:href="@{/main}">首页</a>
+          <a class="nav-link is-active" href="/category" th:href="@{/category}">选购</a>
+          <a class="nav-link" href="/orders" th:href="@{/orders}">订单</a>
+          <a class="nav-link" href="/orders" th:href="@{/orders}">我的</a>
+          <a class="cart-link" href="/cart" th:href="@{/cart}"><span>购物车</span><b>0</b></a>
+        </nav>
+      </div>
+      <div class="search-row home-search">
+        <form action="/category" th:action="@{/category}" method="get">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input type="text" name="keyword" maxlength="120" placeholder="搜索商品名称" />
+          <input type="submit" value="搜索" />
+        </form>
+        <a class="member-link" href="/login" th:href="@{/login}">会员登录 <span>→</span></a>
+      </div>
+    </header>
+
+    <main class="product-main">
+      <section class="product-detail-section" th:if="${problem != null}">
+        <h1 th:text="${problem}"></h1>
+        <a class="product-back" th:href="@{/category}">← 返回商品列表</a>
+      </section>
+      <th:block th:if="${detail != null}" th:with="item=${detail.product}">
+        <nav class="product-breadcrumb" aria-label="分类路径">
+          <a th:href="@{/main}">首页</a><span>›</span>
+          <a th:href="@{/category(categoryId=${detail.root.id})}" th:text="${detail.root.name}"></a><span>›</span>
+          <a th:href="@{/category(categoryId=${detail.child.id})}" th:text="${detail.child.name}"></a><span>›</span>
+          <b th:text="${item.name}"></b>
+        </nav>
+        <section class="product-overview">
+          <div class="product-gallery product-gallery--store">
+            <div class="detail-media product-main-media">
+              <img id="productImage" th:src="@{${cover}}" th:alt="${item.name}">
+            </div>
+            <div class="detail-thumbs product-thumbs" aria-label="商品相册">
+              <button class="thumb-btn" type="button" th:each="photo : ${gallery}"
+                      th:classappend="${photo.key == cover} ? 'is-active'"
+                      th:attr="aria-pressed=${photo.key == cover}">
+                <img th:src="@{${photo.key}}" th:alt="${photo.value}">
+              </button>
+            </div>
+          </div>
+          <aside class="product-purchase">
+            <div class="product-title-row">
+              <span class="product-category" th:text="${detail.child.name}"></span>
+              <span class="badge" th:classappend="${maxQty > 0} ? 'badge--ok'"
+                    th:text="${maxQty > 0 ? '有货' : '已售罄'}"></span>
+            </div>
+            <h1 th:text="${item.name}"></h1>
+            <p class="product-sku" th:text="|SKU · ${item.sku}|"></p>
+            <p class="product-lead" th:text="${item.summary}"></p>
+            <div class="product-price-line">
+              <strong class="buy-price" th:text="|¥${#numbers.formatDecimal(item.price,1,2,'POINT')}|"></strong>
+              <span th:text="|库存 ${item.stock} 件|"></span>
+            </div>
+            <div class="product-quantity" th:if="${maxQty > 0}">
+              <label for="qty">购买数量</label>
+              <div class="inline-qty product-qty-control">
+                <button type="button" id="qtyMinus" disabled aria-label="减少数量">−</button>
+                <input id="qty" type="number" inputmode="numeric" value="1" min="1" th:max="${maxQty}" step="1" required>
+                <button type="button" id="qtyPlus" th:disabled="${maxQty == 1}" aria-label="增加数量">＋</button>
+              </div>
+            </div>
+            <a class="product-back" th:href="@{/category}">← 返回商品列表</a>
+          </aside>
+        </section>
+        <section class="product-detail-section">
+          <div class="product-section-heading"><div><span>PRODUCT DETAILS</span><h2>商品详情</h2></div></div>
+          <p class="product-description" th:text="${item.description}"></p>
+        </section>
+        <script defer th:src="@{/js/product.js}"></script>
+      </th:block>
+    </main>
+    <footer class="site-footer home-footer">
+      <a class="brand" href="/main" th:href="@{/main}"><span class="brand__badge"><img src="/images/logo.png" th:src="@{/images/logo.png}" alt="" /></span>MyPetStore</a>
+      <p>认真挑选每一份陪伴。</p>
+      <span>© 2026 MyPetStore</span>
+    </footer>
+  </div>
+</body>
+</html>
