@@ -11,6 +11,7 @@
 - `/demo` 返回 UTF-8 文本；`/demo/user` 返回 JSON；`/demo/user/page` 渲染用户查询页面。
 - 用户查询演示接口仅在 `dev` 环境启用，默认用户名为 `alice`，用户不存在时返回 404。
 - `UserServiceTest` 覆盖 DTO 转换、空结果和数据库访问异常原样抛出。
+- `HomeService` 复用 `CategoryMapper`、`ProductMapper` 提供首页取数，暂未接入 Controller 和页面。
 
 ## 本地运行
 
@@ -47,6 +48,24 @@
 ```
 
 该类使用 JUnit Jupiter 和 Mockito，模拟 `UserMapper` 并构造真实 `UserService`，不启动 Spring 或连接数据库。当前 3 项测试已通过 IDEA 运行；它们不验证真实 SQL、数据库连接、HTTP 请求或模板渲染。原 `contextLoads` 测试保留，未在本轮运行。
+
+## 首页查询 Service
+
+`HomeService` 使用构造器注入现有两个 Mapper，提供三个查询方法：
+
+- `findCategoryNavigation()`：一次读取分类，按 `sort_order ASC, id ASC` 排序，返回 `CategoryNavigation` 两级导航；一级的 `parent_id` 为空，二级按所属一级组织，各级均保留查询顺序，无分类返回空列表。
+- `findNewArrivals()`：仅查询 `ON_SALE`，按 `created_at DESC, id DESC` 排序，在数据库端 `LIMIT 3`。
+- `findFeaturedProducts()`：仅查询 `ON_SALE`，按 `sort_order ASC, id ASC` 排序，在数据库端 `LIMIT 4`。
+
+商品不足时返回实际数量，不填充或跨栏去重；上架零库存商品仍允许展示。数据库访问异常继续抛出，不能伪装成空列表。限额是代码中的固定值，不接收外部 SQL。此阶段保留现有 Controller 和静态页面，浏览器首页尚未使用这些查询。
+
+单独运行首页 Service 单元测试：
+
+```powershell
+./mvnw.cmd "-Dtest=org.csu.mypetstore.service.HomeServiceTest" test
+```
+
+该测试模拟 Mapper，不启动 Spring、Web 服务或数据库；验证两级导航、查询条件/排序/限额、空结果、不足数量、跨栏重复以及异常继续抛出，不代替真实数据库查询及页面验收。本轮通过 Maven 单独运行 9 项测试，全部通过，构建成功。
 
 ## Mapper 数据库集成测试
 
