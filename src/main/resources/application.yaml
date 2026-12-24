@@ -6,3 +6,12 @@ spring:
   sql:
     init:
       mode: never
+
+server:
+  servlet:
+    session:
+      tracking-modes: cookie
+      cookie:
+        name: PETSTORE_USER_SESSION
+        http-only: true
+        same-site: lax

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyPetStore | 登录</title>
+  <link rel="stylesheet" th:href="@{/css/jpetstore.css}" />
+</head>
+<body class="account-login-page">
+  <main class="account-login-shell">
+    <section class="account-login-visual">
+      <img th:src="@{/images/products/K9-BGL-03/1.jpg}" alt="温暖灯光下的比格犬" />
+      <div class="account-login-shade"></div>
+      <a class="account-login-brand" th:href="@{/main}"><img th:src="@{/images/logo.png}" alt="" /><b>MyPetStore</b></a>
+      <div class="account-login-copy">
+        <span>WELCOME BACK</span>
+        <h1>回来看看，<br />它正在等你。</h1>
+        <p>登录你的教学账号，继续逛逛商城。</p>
+      </div>
+    </section>
+
+    <section class="account-login-panel">
+      <div class="account-login-form">
+        <a class="account-login-mobile-brand" th:href="@{/main}"><img th:src="@{/images/logo.png}" alt="" /><span><b>MyPetStore</b><small>陪它好好生活</small></span></a>
+        <div class="account-login-heading"><span>ACCOUNT LOGIN</span><h2>账号登录</h2><p>欢迎回来，请登录你的账户。</p></div>
+
+        <form th:action="@{/login}" method="post">
+          <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+          <input type="hidden" name="returnTo" th:value="${returnTo}">
+          <p role="alert" th:if="${loginError}" th:text="${loginError}"></p>
+          <label class="account-field" for="username"><span>用户名</span><input id="username" type="text" name="username" maxlength="50" th:value="${username}" placeholder="请输入用户名" autocomplete="username" required /></label>
+          <label class="account-field" for="password"><span>密码</span><input id="password" type="password" name="password" placeholder="请输入密码" autocomplete="current-password" required /></label>
+          <button class="account-submit" type="submit">登录并进入商城 <span>→</span></button>
+        </form>
+
+        <a class="account-guest-link" th:href="@{/main}">暂不登录，先逛逛商城 →</a>
+      </div>
+      <footer>© 2026 MyPetStore · 认真挑选每一份陪伴</footer>
+    </section>
+  </main>
+
+</body>
+</html>

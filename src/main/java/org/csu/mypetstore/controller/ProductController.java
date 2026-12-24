@@ -5,6 +5,8 @@ import org.csu.mypetstore.service.HomeService;
 import org.csu.mypetstore.service.CatalogService;
 import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -36,6 +38,12 @@ public class ProductController {
         this.catalogService = catalogService;
         this.homeService = homeService;
         this.resources = resources;
+    }
+
+    @ModelAttribute
+    public void navigation(HttpServletRequest request, Model model) {
+        model.addAttribute("customerName", request.getAttribute("customerName"));
+        model.addAttribute("returnPath", request.getAttribute("returnPath"));
     }
 
     @GetMapping({"/", "/index"})

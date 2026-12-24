@@ -4640,3 +4640,14 @@ footer.site-footer {
 .product-qty-control button:disabled { cursor: default; opacity: .4; }
 .product-thumbs .thumb-btn { flex-shrink: 0; }
 .product-thumbs { overflow: auto; }
+
+.customer-nav { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.customer-nav > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 10em; }
+.home-search .customer-nav form { display: block; width: auto; background: none; padding: 0; border: 0; height: auto; }
+.customer-nav button { background: transparent; border: 0; color: #17589c; cursor: pointer; white-space: nowrap; }
+.account-login-form [role=alert] { color: #a23428; margin-bottom: 14px; }
+.home-search .customer-nav .member-link { display: inline-flex; }
+@media (max-width: 760px) {
+  .home-search:has(.customer-nav) { display: flex; flex-wrap: wrap; gap: 10px; }
+  .home-search:has(.customer-nav) > form { flex: 1 1 220px; min-width: 0; }
+}

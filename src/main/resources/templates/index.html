@@ -40,19 +40,15 @@
         <div class="welcome-intro">
           <span class="welcome-eyebrow">PET STORE · V 1.0</span>
           <h2>欢迎来到宠物商店</h2>
-          <p>登录后可查看订单、收藏商品并获得更适合你的养宠推荐。</p>
+          <p>使用教学账号登录，也可以直接浏览商品。</p>
         </div>
 
         <div class="welcome-actions">
-          <a class="welcome-action welcome-action--wechat" href="/login" th:href="@{/login}">
-            <img src="/images/logo-wechat.png" th:src="@{/images/logo-wechat.png}" alt="" />
-            <span><b>微信快捷登录</b><small>安全、便捷地进入商城</small></span>
-            <i>→</i>
-          </a>
+
 
           <a class="welcome-action welcome-action--account" href="/login" th:href="@{/login}">
             <span class="welcome-action__icon" aria-hidden="true">♙</span>
-            <span><b>账号登录 / 注册</b><small>使用用户名和密码登录</small></span>
+            <span><b>账号登录</b><small>使用用户名和密码登录</small></span>
             <i>→</i>
           </a>
 
@@ -61,10 +57,7 @@
           <a class="welcome-guest" href="/main" th:href="@{/main}">先逛逛商城 <span>→</span></a>
         </div>
 
-        <label class="welcome-agreement">
-          <input type="checkbox" checked />
-          <span>我已阅读并同意 <a href="#">《用户协议》</a> 和 <a href="#">《隐私政策》</a></span>
-        </label>
+
       </div>
 
       <footer class="welcome-footer">

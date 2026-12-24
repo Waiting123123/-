@@ -1,0 +1,10 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="member" class="customer-nav">
+  <a class="member-link" th:unless="${customerName != null}" th:href="@{/login(returnTo=${returnPath})}">会员登录 <span>→</span></a>
+  <th:block th:if="${customerName != null}">
+    <span th:text="${customerName}"></span>
+    <form method="post" th:action="@{/logout}">
+      <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+      <button type="submit">退出</button>
+    </form>
+  </th:block>
+</div>

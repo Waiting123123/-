@@ -13,6 +13,12 @@
 - `UserServiceTest` 覆盖 DTO 转换、空结果和数据库访问异常原样抛出。
 - `HomeService` 复用 `CategoryMapper`、`ProductMapper` 提供首页取数，由 ProductController 传入 Main 模板。
 
+## 用户端登录与退出
+
+在 [登录页](http://localhost:8080/login) 使用教学账号 alice 或 bob，密码见教学 SQL 的账号说明。仅启用的 CUSTOMER 可登录。成功后更换会话并返回站内浏览页。首页、列表和详情显示当前账号的显示名，可通过退出按钮结束会话。游客仍可浏览商品。订单与购物车尚未实现，游客访问这些入口会先进入登录页。
+
+用户端使用 PETSTORE_USER_SESSION，登录和退出均要求 POST 和会话 CSRF 令牌。LoginIntegrationTest 通过 MockMvc 与本机只读教学库验证账号限制、导航、会话更新和退出。测试依赖原有教学账号及其初始密码。
+
 ## 本地运行
 
 1. 安装并配置 JDK 27，确保 `JAVA_HOME` 指向有效 JDK。项目包含 Maven Wrapper，无需单独安装 Maven。
