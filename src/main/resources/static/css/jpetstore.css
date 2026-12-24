@@ -4598,3 +4598,33 @@ footer.site-footer {
 .new-grid > .feature-product:only-child {
   grid-column: 1 / -1;
 }
+
+.catalog-page .catalog-toolbar, .catalog-page .catalog-filters {
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.catalog-page .type-options { display: flex; }
+.catalog-page .type-options label { display: flex; position: relative; }
+.catalog-page .type-options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.catalog-page .type-options span, .catalog-page .catalog-filters button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  cursor: pointer;
+  border: 1px solid #dedfdd;
+  background: white;
+  font-size: .85rem;
+}
+.catalog-page .type-options input:checked + span, .catalog-page .catalog-filters button {
+  background: #203d59;
+  color: white;
+  border-color: #203d59;
+}
+.type-options input:focus-visible + span { outline: 2px solid #b38228; }
+.catalog-page .catalog-pagination a { width: auto; padding: 0 12px; }
+.catalog-page .catalog-pagination { align-items: center; }
+.catalog-empty { padding: 48px 12px; text-align: center; background: white; }
+.catalog-empty a { display: inline-block; margin: 16px 10px; text-decoration: underline; }
+.catalog-intro p, .catalog-product-card h3 { overflow-wrap: anywhere; }

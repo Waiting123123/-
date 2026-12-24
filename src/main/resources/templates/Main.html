@@ -25,7 +25,7 @@
       <div class="search-row home-search">
         <form action="/category" th:action="@{/category}" method="get">
           <span class="search-icon" aria-hidden="true"></span>
-          <input type="text" name="keyword" placeholder="搜索商品名称" />
+          <input type="text" name="keyword" maxlength="120" placeholder="搜索商品名称" />
           <input type="submit" value="搜索" />
         </form>
         <a class="member-link" href="/login" th:href="@{/login}">会员登录 <span>→</span></a>

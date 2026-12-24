@@ -37,7 +37,9 @@
 
 欢迎页和首页模板位于 `src/main/resources/templates`，配套 CSS 和两页引用的 14 张图片位于 `src/main/resources/static`；链接使用 Thymeleaf URL 表达式，页面地址不带 `.html`。老师原型目录未修改。
 
-首页分类链接使用 `/category?categoryId=...`，搜索提交到 `/category?keyword=...`，商品链接使用 `/product?id=...`。列表、详情、登录、订单和购物车入口暂未实现。缺失的商品图片统一使用商城 Logo。无商品时分别显示空提示，数据库访问失败返回 HTTP 500 并提供重试入口。
+首页的分类、搜索和选购入口均进入 `/category`。列表通过 GET 参数 categoryId、productType、keyword、sort、page 和 pageSize 保留查询条件。教学库二级分类按编码后缀 _PETS 和 _SUPPLIES 区分类型。默认每页 6 件，可传 1 至 50。商品详情链接预留为 `/product?id=...`。缺失封面使用商城 Logo。
+
+可在本地教学库运行 `./mvnw.cmd "-Dtest=CategoryPageIntegrationTest,HomePageTest,HomePageIntegrationTest" test` 检查首页与商品列表。集成测试使用 dev 只读事务，依赖原始教学分类和商品。
 
 ## 单元测试
 
