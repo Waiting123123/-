@@ -2,6 +2,7 @@ package org.csu.mypetstore.controller;
 
 import org.csu.mypetstore.entity.Product;
 import org.csu.mypetstore.service.HomeService;
+import org.csu.mypetstore.service.CartService;
 import org.csu.mypetstore.service.CatalogService;
 import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,6 +26,7 @@ import java.util.stream.Stream;
 @Controller
 public class ProductController {
 
+    private final CartService cartService;
     private final HomeService homeService;
     private final ResourceLoader resources;
 
@@ -33,7 +35,8 @@ public class ProductController {
     private final ProductDetailService details;
 
     public ProductController(HomeService homeService, ResourceLoader resources, CatalogService catalogService,
-                             ProductDetailService details) {
+                             ProductDetailService details, CartService cartService) {
+        this.cartService = cartService;
         this.details = details;
         this.catalogService = catalogService;
         this.homeService = homeService;
@@ -42,6 +45,10 @@ public class ProductController {
 
     @ModelAttribute
     public void navigation(HttpServletRequest request, Model model) {
+        var session = request.getSession(false);
+        int count = session != null && session.getAttribute(CustomerSession.USER_ID) instanceof Long id
+                ? cartService.count(id) : 0;
+        model.addAttribute("cartCount", count);
         model.addAttribute("customerName", request.getAttribute("customerName"));
         model.addAttribute("returnPath", request.getAttribute("returnPath"));
     }
@@ -104,7 +111,7 @@ public class ProductController {
             String cover = coverPath(item);
             for (var image : detail.album()) {
                 String alt = image.getAltText();
-                gallery.putIfAbsent(imagePath(image.getImagePath()),
+                gallery.putIfAbsent(ProductImages.imagePath(resources, image.getImagePath()),
                         alt == null || alt.isBlank() ? item.getName() : alt);
             }
             gallery.putIfAbsent(cover, item.getName());
@@ -127,14 +134,6 @@ public class ProductController {
     }
 
     private String coverPath(Product product) {
-        return imagePath(product.getCoverImage());
-    }
-
-    private String imagePath(String path) {
-        if (path != null && path.startsWith("images/") && !path.contains("..")
-                && resources.getResource("classpath:/static/" + path).isReadable()) {
-            return "/" + path;
-        }
-        return "/images/logo.png";
+        return ProductImages.imagePath(resources, product.getCoverImage());
     }
 }

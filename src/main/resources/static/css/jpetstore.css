@@ -4651,3 +4651,33 @@ footer.site-footer {
   .home-search:has(.customer-nav) { display: flex; flex-wrap: wrap; gap: 10px; }
   .home-search:has(.customer-nav) > form { flex: 1 1 220px; min-width: 0; }
 }
+
+.cart-page .cart-product { grid-template-columns: auto minmax(0, 1fr); }
+.cart-page [role=alert], .cart-page .cart-product__info [role=alert] { color: #a33224; line-height: 1.6; }
+.cart-main > [role] { padding: 14px 20px; background: white; margin-bottom: 16px; }
+.cart-page .cart-save { background: transparent; color: #17589c; border: 0; padding: 6px; cursor: pointer; }
+.cart-qty input[type=number] { appearance: textfield; }
+.cart-qty input::-webkit-inner-spin-button { appearance: none; }
+.product-actions .product-add-cart { cursor: pointer; grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .cart-page .cart-table td:nth-child(3) { height: auto; }
+}
+.cart-page .cart-remove { width: auto; white-space: nowrap; font-size: .85rem; border: none; cursor: pointer; }
+@media (max-width: 900px) {
+  .cart-page .cart-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 18px 14px;
+    gap: 12px;
+    align-items: center;
+  }
+  .cart-page .cart-table tbody tr td {
+    display: block;
+    position: static;
+    width: auto !important;
+    padding: 0;
+    text-align: left;
+  }
+  .cart-page .cart-table tbody tr td:first-child { grid-column: 1 / -1; }
+  .cart-page .cart-table tbody tr td:nth-child(4)::before { content: "小计 "; }
+}

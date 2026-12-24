@@ -32,16 +32,9 @@ public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
         response.setHeader("Cache-Control", "no-store");
         var session = request.getSession(false);
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        if ("POST".equals(request.getMethod())) {
-            String token = session == null ? null : (String) session.getAttribute(TOKEN);
-            if (token == null || !token.equals(request.getParameter("_csrf"))) {
-                response.sendError(403);
-                return false;
-            }
-        }
-        if ("/logout".equals(path)) return true;
 
-        if (session != null && session.getAttribute(USER_ID) instanceof Long id) {
+
+        if (!"/logout".equals(path) && session != null && session.getAttribute(USER_ID) instanceof Long id) {
             var name = auth.displayName(id);
             if (name.isEmpty()) {
                 session.invalidate();
@@ -51,8 +44,17 @@ public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
             }
         }
         if (request.getAttribute("customerName") == null && path.matches("/(orders|cart)(/.*)?")) {
-            response.sendRedirect(request.getContextPath() + "/login");
+            String target = "/login";
+            if (path.startsWith("/cart")) target += "?returnTo=/cart";
+            response.sendRedirect(request.getContextPath() + target);
             return false;
+        }
+        if ("POST".equals(request.getMethod())) {
+            String token = session == null ? null : (String) session.getAttribute(TOKEN);
+            if (token == null || !token.equals(request.getParameter("_csrf"))) {
+                response.sendError(403);
+                return false;
+            }
         }
         if ("/login".equals(path) || request.getAttribute("customerName") != null) {
             if (session == null) session = request.getSession();

@@ -96,7 +96,7 @@ class LoginIntegrationTest {
     @Test
     void clearsInvalidSession() throws Exception {
         guest.setAttribute("customerId", 3L);
-        mvc.perform(get("/cart").session(guest)).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/cart").session(guest)).andExpect(redirectedUrl("/login?returnTo=/cart"));
         assertThat(guest.isInvalid()).isTrue();
     }
 }

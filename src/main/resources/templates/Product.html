@@ -19,7 +19,7 @@
           <a class="nav-link is-active" href="/category" th:href="@{/category}">选购</a>
           <a class="nav-link" href="/orders" th:href="@{/orders}">订单</a>
           <a class="nav-link" href="/orders" th:href="@{/orders}">我的</a>
-          <a class="cart-link" href="/cart" th:href="@{/cart}"><span>购物车</span><b>0</b></a>
+          <a class="cart-link" href="/cart" th:href="@{/cart}"><span>购物车</span><b th:text="${cartCount}">0</b></a>
         </nav>
       </div>
       <div class="search-row home-search">
@@ -70,14 +70,22 @@
               <strong class="buy-price" th:text="|¥${#numbers.formatDecimal(item.price,1,2,'POINT')}|"></strong>
               <span th:text="|库存 ${item.stock} 件|"></span>
             </div>
+            <form th:if="${maxQty > 0}" method="post" th:action="@{/cart/add}">
+              <input type="hidden" name="productId" th:value="${item.id}">
+              <input type="hidden" name="_csrf" th:if="${customerName != null}" th:value="${session.csrfToken}">
             <div class="product-quantity" th:if="${maxQty > 0}">
               <label for="qty">购买数量</label>
               <div class="inline-qty product-qty-control">
                 <button type="button" id="qtyMinus" disabled aria-label="减少数量">−</button>
-                <input id="qty" type="number" inputmode="numeric" value="1" min="1" th:max="${maxQty}" step="1" required>
+                <input id="qty" name="quantity" type="number" inputmode="numeric" value="1" min="1" th:max="${maxQty}" step="1" required>
                 <button type="button" id="qtyPlus" th:disabled="${maxQty == 1}" aria-label="增加数量">＋</button>
               </div>
             </div>
+              <div class="product-actions">
+                <button class="product-add-cart" type="submit" th:if="${customerName != null}">加入购物车</button>
+                <a class="product-add-cart" th:unless="${customerName != null}" th:href="@{/login(returnTo=${returnPath})}">登录后加购</a>
+              </div>
+            </form>
             <a class="product-back" th:href="@{/category}">← 返回商品列表</a>
           </aside>
         </section>

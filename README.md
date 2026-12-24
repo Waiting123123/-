@@ -15,7 +15,7 @@
 
 ## 用户端登录与退出
 
-在 [登录页](http://localhost:8080/login) 使用教学账号 alice 或 bob，密码见教学 SQL 的账号说明。仅启用的 CUSTOMER 可登录。成功后更换会话并返回站内浏览页。首页、列表和详情显示当前账号的显示名，可通过退出按钮结束会话。游客仍可浏览商品。订单与购物车尚未实现，游客访问这些入口会先进入登录页。
+在 [登录页](http://localhost:8080/login) 使用教学账号 alice 或 bob，密码见教学 SQL 的账号说明。仅启用的 CUSTOMER 可登录。成功后更换会话并返回站内浏览页。首页、列表和详情显示当前账号的显示名，可通过退出按钮结束会话。游客仍可浏览商品。游客访问购物车时先登录，订单功能待开发。
 
 用户端使用 PETSTORE_USER_SESSION，登录和退出均要求 POST 和会话 CSRF 令牌。LoginIntegrationTest 通过 MockMvc 与本机只读教学库验证账号限制、导航、会话更新和退出。测试依赖原有教学账号及其初始密码。
 
@@ -45,7 +45,13 @@
 
 首页的分类、搜索和选购入口均进入 `/category`。列表通过 GET 参数 categoryId、productType、keyword、sort、page 和 pageSize 保留查询条件。教学库二级分类按编码后缀 _PETS 和 _SUPPLIES 区分类型。默认每页 6 件，可传 1 至 50。首页和列表页通过商品 ID 进入 `/product?id=...`。缺失封面使用商城 Logo。
 
-详情页示例 [犬用出行套装](http://localhost:8080/product?id=4)。分类路径可返回相应列表，相册按 sort_order、id 升序展示，缺相册时使用封面。售罄商品可浏览，下架商品返回 404。有库存时可在 1 至库存与 99 的较小值之间选择数量。数量只在当前页面生效，尚未接入购物车或登录。
+详情页示例 [犬用出行套装](http://localhost:8080/product?id=4)。分类路径可返回相应列表，相册按 sort_order、id 升序展示，缺相册时使用封面。售罄商品可浏览，下架商品返回 404。有库存时可在 1 至库存与 99 的较小值之间选择数量。游客登录返回商品详情后需再次确认加入。
+
+## 购物车
+
+[购物车](http://localhost:8080/cart) 读取当前账号的 cart_item。重复加购累加数量，每种最多 99 件且不超过库存，每车最多 20 种。修改后点击“更新数量”保存。改量和移除会核对条目归属与版本，旧页面提交后需核对最新数量。购物车不扣库存，退出后仍保留。下架、售罄和库存不足的条目计入导航数量，不计入有效商品金额。未实现结算和订单。
+
+在已配置 dev 教学库的环境运行 `./mvnw.cmd "-Dtest=CartIntegrationTest" test`。测试按事务回滚，依赖原有教学商品和账号。
 
 可在本地教学库运行 `./mvnw.cmd "-Dtest=ProductPageIntegrationTest,CategoryPageIntegrationTest,HomePageTest,HomePageIntegrationTest" test` 检查首页、商品列表和详情。集成测试使用 dev 只读事务，依赖原始教学分类和商品。
 

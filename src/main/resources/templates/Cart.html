@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyPetStore | 购物车</title>
+  <link rel="stylesheet" href="/css/jpetstore.css" th:href="@{/css/jpetstore.css}" />
+</head>
+<body class="cart-page">
+  <div class="mpa-shell cart-shell">
+    <header class="site-header home-header cart-header">
+      <div class="site-header__top">
+        <a class="brand" href="/main" th:href="@{/main}">
+          <span class="brand__badge"><img src="/images/logo.png" th:src="@{/images/logo.png}" alt="MyPetStore Logo" /></span>
+          <span><b>MyPetStore</b><small>陪它好好生活</small></span>
+        </a>
+        <nav class="top-actions" aria-label="主导航">
+          <a class="nav-link" href="/main" th:href="@{/main}">首页</a>
+          <a class="nav-link" href="/category" th:href="@{/category}">选购</a>
+          <a class="nav-link" href="/orders" th:href="@{/orders}">订单</a>
+          <a class="nav-link" href="/orders" th:href="@{/orders}">我的</a>
+          <a class="cart-link is-current" href="/cart" th:href="@{/cart}"><span>购物车</span><b th:text="${cartCount}">0</b></a>
+        </nav>
+      </div>
+      <div class="search-row home-search">
+        <form action="/category" th:action="@{/category}" method="get">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input type="text" name="keyword" maxlength="120" placeholder="搜索商品名称" />
+          <input type="submit" value="搜索" />
+        </form>
+        <div th:replace="~{member :: member}"></div>
+      </div>
+    </header>
+
+    <main class="cart-main">
+      <section class="cart-intro">
+        <div><span>MY SHOPPING CART</span><h1>购物车</h1>
+          <p>商品价格和库存以当前信息为准，加入购物车不预留库存。</p>
+        </div>
+        <a th:href="@{/category}">继续选购 →</a>
+      </section>
+      <p role="status" th:if="${notice}" th:text="${notice}"></p>
+      <p role="alert" th:if="${warning}" th:text="${warning}"></p>
+      <div th:if="${problem}" class="cart-empty">
+        <h2 th:text="${problem}"></h2><a th:href="@{/cart}">返回购物车</a>
+      </div>
+      <th:block th:if="${cart != null}">
+        <div class="cart-empty" th:if="${cart.lines.isEmpty()}">
+          <h2>购物车还是空的</h2><a th:href="@{/category}">去选购 →</a>
+        </div>
+        <section class="cart-layout" th:unless="${cart.lines.isEmpty()}">
+          <article class="cart-items-panel">
+            <div class="cart-panel-heading"><b>商品</b><span>单价</span><span>数量</span><span>小计</span></div>
+            <div class="cart-table-wrap">
+              <table class="cart-table" id="cartTable">
+                <thead><tr><th>商品</th><th>单价</th><th>数量</th><th>小计</th><th>操作</th></tr></thead>
+                <tbody>
+                <tr th:each="line : ${cart.lines}" th:with="row=${line.item},p=${line.product},online=${p != null and p.status == 'ON_SALE'}">
+                  <td><div class="cart-product">
+                    <a class="cart-product__image" th:href="${online} ? @{/product(id=${row.productId})}">
+                      <img th:src="@{${covers[row.id]}}" alt="">
+                    </a>
+                    <div class="cart-product__info">
+                      <small th:text="${p?.sku}"></small>
+                      <h2><a th:href="${online} ? @{/product(id=${row.productId})}" th:text="${p?.name ?: '商品不可用'}"></a></h2>
+                      <span th:if="${online}" th:text="|库存 ${p.stock} 件|"></span>
+                      <p role="alert" th:if="${line.problem}" th:text="${line.problem}"></p>
+                    </div>
+                  </div></td>
+                  <td data-label="单价"><span class="cart-unit-price" th:if="${p != null}" th:text="|¥${#numbers.formatDecimal(p.price,1,2,'POINT')}|"></span></td>
+                  <td data-label="数量">
+                    <form th:if="${online and p.stock > 0}" th:action="@{/cart/update}" method="post">
+                      <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+                    <input type="hidden" name="id" th:value="${row.id}">
+                    <input type="hidden" name="version" th:value="${row.version}">
+                      <div class="inline-qty cart-qty">
+                        <button type="button" aria-label="减少数量" onclick="this.nextElementSibling.stepDown()">−</button>
+                        <input type="number" aria-label="商品数量" name="quantity" required min="1" th:max="${p.stock > 99 ? 99 : p.stock}" th:value="${row.quantity}">
+                        <button type="button" aria-label="增加数量" onclick="this.previousElementSibling.stepUp()">＋</button>
+                      </div>
+                      <button class="cart-save" type="submit">更新数量</button>
+                    </form>
+                    <span th:unless="${online and p.stock > 0}" th:text="${row.quantity}"></span>
+                  </td>
+                  <td data-label="小计"><strong class="cart-line-total" th:text="${line.problem == null ? '¥' + #numbers.formatDecimal(line.subtotal,1,2,'POINT') : '不计入'}"></strong></td>
+                  <td><form th:action="@{/cart/remove}" method="post">
+                    <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+                    <input type="hidden" name="id" th:value="${row.id}">
+                    <input type="hidden" name="version" th:value="${row.version}">
+                    <button class="cart-remove" type="submit">移除</button>
+                  </form></td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+          <aside class="cart-summary" th:with="amount=${#numbers.formatDecimal(cart.total,1,2,'POINT')}">
+            <div class="cart-summary__title"><span>SUMMARY</span><h2>购物车合计</h2></div>
+            <ul class="cart-summary-list">
+              <li><span>商品数量</span><strong th:text="|${cart.quantity} 件|"></strong></li>
+              <li><span>有效商品合计</span><strong th:text="|¥${amount}|"></strong></li>
+            </ul>
+            <div class="cart-grand-total"><span>应付总额</span><strong th:text="|¥${amount}|"></strong></div>
+            <p role="alert" th:if="${cart.hasInvalid}">失效商品未计入金额，请先调整数量或移除。</p>
+          </aside>
+        </section>
+      </th:block>
+    </main>
+>

@@ -19,7 +19,7 @@
           <a class="nav-link is-active" href="/category" th:href="@{/category}">选购</a>
           <a class="nav-link" href="/orders" th:href="@{/orders}">订单</a>
           <a class="nav-link" href="/orders" th:href="@{/orders}">我的</a>
-          <a class="cart-link" href="/cart" th:href="@{/cart}"><span>购物车</span><b>0</b></a>
+          <a class="cart-link" href="/cart" th:href="@{/cart}"><span>购物车</span><b th:text="${cartCount}">0</b></a>
         </nav>
       </div>
       <div class="search-row home-search">
