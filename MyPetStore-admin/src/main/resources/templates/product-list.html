@@ -16,25 +16,7 @@
       <p role="status" th:if="${notice}" th:text="${notice}"></p>
       <div th:if="${problem}"><p role="alert" th:text="${problem}"></p><a th:href="@{/products}">返回商品列表</a></div>
       <th:block th:if="${result != null}" th:with="r=${result},cats=${result.choices}">
-        <form class="filters product-filters" method="get" th:action="@{/products}">
-          <select name="rootId" aria-label="一级分类">
-            <option value="">全部一级分类</option>
-            <option th:each="c : ${cats.roots}" th:value="${c.id}" th:text="${c.name}" th:selected="${r.rootId == c.id}"></option>
-          </select>
-          <select name="categoryId" aria-label="二级分类">
-            <option value="">全部二级分类</option>
-            <option th:each="c : ${cats.children}" th:value="${c.id}" th:attr="data-root=${c.parentId}"
-                    th:text="|${cats.byId[c.parentId].name} / ${c.name}|" th:selected="${r.categoryId == c.id}"></option>
-          </select>
-          <input type="search" name="keyword" aria-label="商品名称" placeholder="搜索商品名称" maxlength="120" th:value="${r.keyword}">
-          <select name="status" aria-label="商品状态">
-            <option value="ALL">全部状态</option>
-            <option value="DRAFT" th:selected="${r.status == 'DRAFT'}">已下架</option>
-            <option value="ON_SALE" th:selected="${r.status == 'ON_SALE'}">已上架</option>
-          </select>
-          <label>每页 <input type="number" name="pageSize" min="1" max="50" required th:value="${r.size}"></label>
-          <button>查询</button><a th:href="@{/products}">清空筛选</a>
-        </form>
+        <form th:replace="~{product-filters :: filters('/products')}"></form>
         <div class="scroll">
           <table class="products">
             <thead><tr><th>ID</th><th>商品名称 / SKU</th><th>分类</th><th>价格</th><th>库存</th><th>状态</th><th>排序</th><th>操作</th></tr></thead>
@@ -60,28 +42,11 @@
           </table>
         </div>
         <p th:if="${r.rows.isEmpty()}">当前页没有符合条件的商品。</p>
-        <div class="pager" th:if="${r.total > 0}">
-          <span th:unless="${r.rows.isEmpty()}" th:text="|共 ${r.total} 件商品 · 第 ${r.page} / ${r.pages} 页|"></span>
-          <a th:if="${r.page > 1}" th:href="@{/products(rootId=${r.rootId},categoryId=${r.categoryId},keyword=${r.keyword},status=${r.status},pageSize=${r.size},page=${r.page > r.pages ? 1 : r.page - 1})}" th:text="${r.page > r.pages ? '返回第一页' : '上一页'}"></a>
-          <a th:if="${r.page < r.pages}" th:href="@{/products(rootId=${r.rootId},categoryId=${r.categoryId},keyword=${r.keyword},status=${r.status},pageSize=${r.size},page=${r.page + 1})}">下一页</a>
-        </div>
+        <div th:replace="~{product-filters :: pager('/products')}"></div>
       </th:block>
     </section>
   </main>
 </div>
-<script>
-  const form = document.querySelector('.product-filters');
-  if (form) {
-    const root = form.elements.rootId, child = form.elements.categoryId;
-    function filterChildren() {
-      for (const option of child.options) {
-        option.hidden = Boolean(root.value && option.value && option.dataset.root !== root.value);
-        if (option.hidden && option.selected) child.value = '';
-      }
-    }
-    root.addEventListener('change', filterChildren);
-    filterChildren();
-  }
-</script>
+<script th:replace="~{product-filters :: filterScript}"></script>
 </body>
 </html>

@@ -10,10 +10,10 @@
 <aside th:fragment="sidebar">
   <div class="brand"><span>🐾</span> MyPetStore</div>
   <nav aria-label="管理导航">
-    <a th:href="@{/main}" th:attr="aria-current=${categoryPage == null and productPage == null ? 'page' : null}">控制台</a>
+    <a th:href="@{/main}" th:attr="aria-current=${categoryPage == null and productPage == null and inventoryPage == null ? 'page' : null}">控制台</a>
     <a th:href="@{/categories}" th:attr="aria-current=${categoryPage != null ? 'page' : null}">分类管理</a>
     <a th:href="@{/products}" th:attr="aria-current=${productPage != null ? 'page' : null}">商品管理</a>
-    <span aria-disabled="true">库存管理</span>
+    <a th:href="@{/inventory}" th:attr="aria-current=${inventoryPage != null ? 'page' : null}">库存管理</a>
     <span aria-disabled="true">订单管理</span>
   </nav>
 </aside>
@@ -30,9 +30,10 @@
     <h1>控制台</h1>
     <section class="panel">
       <h2 th:text="|欢迎，${adminName}|"></h2>
-      <p>当前已使用管理员身份登录。库存补货和订单管理暂未开放。</p>
+      <p>当前已使用管理员身份登录。订单管理暂未开放。</p>
       <a class="primary" th:href="@{/categories}">管理商品分类 →</a>
       <a class="primary" th:href="@{/products}">管理商品 →</a>
+      <a class="primary" th:href="@{/inventory}">查询库存与补货 →</a>
     </section>
   </main>
 </div>

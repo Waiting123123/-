@@ -153,6 +153,21 @@ public class ProductService {
         products.insert(p);
     }
 
+    public record Restock(String sku, int quantity, int stock, long version) {}
+
+    @Transactional
+    public Restock restock(long id, String raw) {
+        String input = raw == null ? "" : raw.strip();
+        int quantity = number(input, "补货数量");
+        if (quantity == 0) throw new Invalid("补货数量必须为正整数");
+
+        // 直接在最新行上累加。更新持有的行锁会持续到事务提交，回读本次补货后的值。
+        int updated = products.incrementStock(id, quantity);
+        var product = find(id);
+        if (updated != 1) throw new Invalid("补货后库存或版本超出范围，未更新库存");
+        return new Restock(product.getSku(), quantity, product.getStock(), product.getVersion());
+    }
+
     private Product current(long id, String version) {
         var p = find(id);
         if (!p.getVersion().toString().equals(version)) throw new Conflict();

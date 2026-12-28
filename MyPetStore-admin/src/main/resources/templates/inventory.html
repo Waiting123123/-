@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>库存管理 · MyPetStore</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="dashboard" th:with="inventoryPage=true">
+<aside th:replace="~{main :: sidebar}"></aside>
+<div class="workspace">
+  <header th:replace="~{main :: header}"></header>
+  <main>
+    <div class="toolbar"><h1>库存管理</h1><a th:href="@{/products}">商品管理 →</a></div>
+    <section class="panel">
+      <p role="status" th:if="${notice}" th:text="${notice}"></p>
+      <div th:if="${problem}"><p role="alert" th:text="${problem}"></p><a th:href="@{/inventory}">返回库存管理</a></div>
+      <th:block th:if="${result != null}" th:with="r=${result},cats=${result.choices}">
+        <form th:replace="~{product-filters :: filters('/inventory')}"></form>
+        <p>请输入本次增加的件数。补货按最新库存累加，不会改变商品上下架状态。</p>
+        <div class="scroll">
+          <table class="products">
+            <thead><tr><th>ID</th><th>商品名称 / SKU</th><th>分类</th><th>状态</th><th>当前库存</th><th>本次补货</th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${r.rows}" th:with="child=${cats.byId[p.categoryId]},online=${p.status == 'ON_SALE'}">
+              <td th:text="${p.id}"></td>
+              <td><strong th:text="${p.name}"></strong><small th:text="${p.sku}"></small></td>
+              <td th:text="|${cats.byId[child.parentId].name} / ${child.name}|"></td>
+              <td><span class="badge" th:classappend="${online} ? 'online'" th:text="${online ? '已上架' : '已下架'}"></span></td>
+              <td><b th:text="${p.stock}"></b> 件</td>
+              <td>
+                <form class="restock" method="post" th:action="@{/inventory/{id}/restock(id=${p.id},rootId=${r.rootId},categoryId=${r.categoryId},keyword=${r.keyword},status=${r.status},pageSize=${r.size},page=${r.page})}">
+                  <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+                  <input type="number" name="quantity" min="1" max="2147483647" required placeholder="增加件数" th:attr="aria-label=|${p.sku} 补货数量|">
+                  <button type="submit">补货</button>
+                </form>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p th:if="${r.rows.isEmpty()}">当前页没有符合条件的商品。</p>
+        <div th:replace="~{product-filters :: pager('/inventory')}"></div>
+      </th:block>
+    </section>
+  </main>
+</div>
+<script th:replace="~{product-filters :: filterScript}"></script>
+</body>
+</html>
