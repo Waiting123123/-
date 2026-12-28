@@ -1,6 +1,6 @@
 # MyPetStore-admin
 
-独立管理端使用 JDK 27、Spring Boot 4.1.2、Spring MVC、Thymeleaf、MyBatis-Plus 3.5.18、MySQL 和 Lombok。已接入管理员登录、控制台、权限拦截与退出，未开放具体管理业务。
+独立管理端使用 JDK 27、Spring Boot 4.1.2、Spring MVC、Thymeleaf、MyBatis-Plus 3.5.18、MySQL 和 Lombok。已接入管理员登录、控制台、权限拦截与退出，已开放两级分类管理。
 
 ## 本机启动
 
@@ -11,12 +11,16 @@
 
 打开 [后台登录页](http://127.0.0.1:8081/login)。使用课程 SQL 中的 admin 教学账号，密码见 02-schema-with-demo.sql 的教学说明。用户端在 8080 独立运行。默认环境为 dev，管理端会话 Cookie 为 PETSTORE_ADMIN_SESSION。登录后进入 /main，退出使用 POST /logout。登录、退出均校验 CSRF 令牌。受保护请求按会话中的管理员 ID 复核 store_user 角色和启用状态。控制台的未开放模块不提供操作入口。
 
+## 分类管理
+
+登录后进入 [分类管理](http://127.0.0.1:8081/categories)。按名称或编码搜索，按父子层级、排序值、ID 排列，默认每页 10 条。新增时父分类留空建立一级，或从一级行点击“新增二级”。编码全局唯一，同级名称唯一，编辑只可改名称和排序。删除前须确认，有子分类或商品引用时不能删除，下架商品也计入。
+
 ## 验证和打包
 
-以下命令均在本目录运行。第一条只验证配置及模板，第二条额外检查实际数据库、七张表及连接时区，运行登录与权限测试，并构建可执行 JAR。AdminLoginIT 使用随机临时账号，测试结束后事务回滚，可能消耗自增编号。运行 JAR 时也要保持本目录为工作目录。
+以下命令均在本目录运行。第一条只验证配置及模板，第二条额外检查实际数据库、七张表及连接时区，运行登录与权限测试，并构建可执行 JAR。CategoryIT 验证分类约束与访问控制，AdminLoginIT 使用随机临时账号，测试结束后事务回滚，可能消耗自增编号。运行 JAR 时也要保持本目录为工作目录。
 
 ```powershell
 .\mvnw.cmd "-Dtest=AdminApplicationTest" test
-.\mvnw.cmd "-Dtest=AdminApplicationTest,AdminDatabaseIT,AdminLoginIT" package
+.\mvnw.cmd "-Dtest=AdminApplicationTest,AdminDatabaseIT,AdminLoginIT,CategoryIT" package
 java -jar target/MyPetStore-admin-0.0.1-SNAPSHOT.jar
 ```

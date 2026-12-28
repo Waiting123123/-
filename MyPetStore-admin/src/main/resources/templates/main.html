@@ -7,18 +7,18 @@
   <link rel="stylesheet" th:href="@{/css/admin.css}">
 </head>
 <body class="dashboard">
-<aside>
+<aside th:fragment="sidebar">
   <div class="brand"><span>🐾</span> MyPetStore</div>
   <nav aria-label="管理导航">
-    <a th:href="@{/main}" aria-current="page">控制台</a>
-    <span aria-disabled="true">分类管理</span>
+    <a th:href="@{/main}" th:attr="aria-current=${categoryPage == null ? 'page' : null}">控制台</a>
+    <a th:href="@{/categories}" th:attr="aria-current=${categoryPage != null ? 'page' : null}">分类管理</a>
     <span aria-disabled="true">商品管理</span>
     <span aria-disabled="true">库存管理</span>
     <span aria-disabled="true">订单管理</span>
   </nav>
 </aside>
 <div>
-  <header>
+  <header th:fragment="header">
     <strong>商城管理后台</strong>
     <span th:text="${adminName}"></span>
     <form th:action="@{/logout}" method="post">
@@ -30,7 +30,8 @@
     <h1>控制台</h1>
     <section class="panel">
       <h2 th:text="|欢迎，${adminName}|"></h2>
-      <p>当前已使用管理员身份登录。分类、商品、库存和订单管理暂未开放。</p>
+      <p>当前已使用管理员身份登录。商品、库存和订单管理暂未开放。</p>
+      <a class="primary" th:href="@{/categories}">管理商品分类 →</a>
     </section>
   </main>
 </div>

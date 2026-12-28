@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分类维护 · MyPetStore</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="dashboard" th:with="categoryPage=true">
+<aside th:replace="~{main :: sidebar}"></aside>
+<div class="workspace">
+  <header th:replace="~{main :: header}"></header>
+  <main>
+    <h1 th:text="${row == null ? '新增分类' : '编辑分类'}"></h1>
+    <form class="panel category-form" method="post"
+          th:action="${row == null} ? @{/categories} : @{/categories/{id}/edit(id=${row.id})}">
+      <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+      <p role="alert" th:if="${problem}" th:text="${problem}"></p>
+      <p>分类编码和父分类保存后不可修改。排序值越小，同级显示越靠前。</p>
+      <th:block th:if="${row == null}">
+        <label>父分类
+          <select name="parentId">
+            <option value="">无（创建一级分类）</option>
+            <option th:each="root : ${roots}" th:value="${root.id}" th:text="${root.name}"
+                    th:selected="${root.id.toString() == parentId}"></option>
+          </select>
+        </label>
+        <label>分类编码<input name="code" th:value="${code}" required maxlength="32" placeholder="全局唯一，最多 32 个字符"></label>
+      </th:block>
+      <th:block th:if="${row != null}">
+        <label>父分类<input readonly th:value="${parentName}"></label>
+        <label>分类编码<input readonly th:value="${row.code}"></label>
+      </th:block>
+      <label>分类名称<input name="name" th:value="${name}" required maxlength="50" placeholder="同级名称唯一，最多 50 个字符"></label>
+      <label>排序<input type="number" name="sortOrder" th:value="${sort}" min="0" max="2147483647" required></label>
+      <div class="actions"><button type="submit">保存分类</button><a th:href="@{/categories}">返回列表</a></div>
+    </form>
+  </main>
+</div>
+</body>
+</html>

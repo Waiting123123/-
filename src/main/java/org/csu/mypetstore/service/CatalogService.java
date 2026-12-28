@@ -45,6 +45,7 @@ public class CatalogService {
 
         var categories = homeService.findCategoryNavigation();
         CategoryNavigation selected = null;
+        boolean customChild = false;
         if (id != null) {
             for (var root : categories) {
                 if (root.id().equals(id)) {
@@ -53,9 +54,11 @@ public class CatalogService {
                 }
                 for (var child : root.children()) {
                     if (child.id().equals(id)) {
-                        selected = root;
-                        type = typeOf(child);
-                        if (type == null) throw new CategoryUnavailable();
+                        // 自定义二级分类没有教学类型后缀时，按本身的 ID 精确筛选。
+                        var childType = typeOf(root, child);
+                        customChild = childType == null;
+                        selected = customChild ? child : root;
+                        type = childType == null ? ProductType.ALL : childType;
                         break;
                     }
                 }
@@ -65,11 +68,13 @@ public class CatalogService {
         }
 
         var query = Wrappers.<Product>lambdaQuery().eq(Product::getStatus, "ON_SALE");
-        if (selected != null || type != ProductType.ALL) {
+        if (customChild) {
+            query.eq(Product::getCategoryId, selected.id());
+        } else if (selected != null || type != ProductType.ALL) {
             List<Long> ids = new ArrayList<>();
             for (var root : selected == null ? categories : List.of(selected)) {
                 for (var child : root.children()) {
-                    if (type == ProductType.ALL || typeOf(child) == type) ids.add(child.id());
+                    if (type == ProductType.ALL || typeOf(root, child) == type) ids.add(child.id());
                 }
             }
             if (ids.isEmpty()) query.apply("1 = 0");
@@ -93,9 +98,9 @@ public class CatalogService {
     }
 
     // 教学库的二级分类编码由大类编码和类型后缀组成。
-    private ProductType typeOf(CategoryNavigation child) {
-        if (child.code().endsWith("_PETS")) return ProductType.PETS;
-        if (child.code().endsWith("_SUPPLIES")) return ProductType.SUPPLIES;
+    private ProductType typeOf(CategoryNavigation root, CategoryNavigation child) {
+        if (child.code().equalsIgnoreCase(root.code() + "_PETS")) return ProductType.PETS;
+        if (child.code().equalsIgnoreCase(root.code() + "_SUPPLIES")) return ProductType.SUPPLIES;
         return null;
     }
 }

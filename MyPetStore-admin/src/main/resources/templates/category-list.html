@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分类管理 · MyPetStore</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="dashboard" th:with="categoryPage=true">
+<aside th:replace="~{main :: sidebar}"></aside>
+<div class="workspace">
+  <header th:replace="~{main :: header}"></header>
+  <main>
+    <div class="toolbar"><h1>分类管理</h1><a class="primary" th:href="@{/categories/new}">＋ 新增分类</a></div>
+    <section class="panel">
+      <p role="status" th:if="${notice}" th:text="${notice}"></p>
+      <p role="alert" th:if="${warning}" th:text="${warning}"></p>
+      <div th:if="${problem}"><p role="alert" th:text="${problem}"></p><a th:href="@{/categories}">返回分类管理</a></div>
+      <th:block th:if="${result != null}">
+        <form class="filters" method="get" th:action="@{/categories}">
+          <input type="search" name="keyword" aria-label="名称或编码" placeholder="搜索分类名称或编码" maxlength="50" th:value="${keyword}">
+          <input type="hidden" name="pageSize" th:value="${size}">
+          <button>查询</button><a th:href="@{/categories}">清空筛选</a>
+        </form>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>分类名称</th><th>层级</th><th>编码</th><th>父分类</th><th>排序</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${result.rows}" th:classappend="${c.parentId == null} ? 'root'">
+              <td><span th:if="${c.parentId != null}" aria-hidden="true">└　</span><span th:text="${c.name}"></span></td>
+              <td th:text="${c.parentId == null ? '一级' : '二级'}"></td>
+              <td th:text="${c.code}"></td><td th:text="${c.parentName ?: '—'}"></td><td th:text="${c.sortOrder}"></td>
+              <td><div class="actions">
+                <a th:if="${c.parentId == null}" th:href="@{/categories/new(parentId=${c.id})}">新增二级</a>
+                <a th:href="@{/categories/{id}/edit(id=${c.id})}">编辑</a>
+                <form method="post" th:action="@{/categories/{id}/delete(id=${c.id})}" th:attr="data-name=${c.name}"
+                      onsubmit="return confirm('确认删除分类「' + this.dataset.name + '」？删除后不可恢复。')">
+                  <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+                  <button class="danger" type="submit">删除</button>
+                </form>
+              </div></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p th:if="${result.rows.isEmpty()}">当前页没有分类。<a th:if="${result.total > 0}" th:href="@{/categories(keyword=${keyword},pageSize=${size})}">返回第一页</a></p>
+        <div class="pager" th:unless="${result.rows.isEmpty()}">
+          <span th:text="|共 ${result.total} 个分类 · 第 ${page} / ${result.pages} 页|"></span>
+          <a th:if="${page > 1}" th:href="@{/categories(keyword=${keyword},pageSize=${size},page=${page - 1})}">上一页</a>
+          <a th:if="${page < result.pages}" th:href="@{/categories(keyword=${keyword},pageSize=${size},page=${page + 1})}">下一页</a>
+        </div>
+      </th:block>
+    </section>
+  </main>
+</div>
+</body>
+</html>

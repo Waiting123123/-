@@ -5,7 +5,7 @@
 ## 工程入口
 
 - 仓库根目录是用户端，端口 8080。
-- [MyPetStore-admin](MyPetStore-admin/README.md) 是独立 Maven 工程，端口 8081，拥有自己的启动类和会话配置。两端直接访问同一 MyPetStore 数据库。
+- [MyPetStore-admin](MyPetStore-admin/README.md) 是独立 Maven 工程，端口 8081，拥有自己的启动类和会话配置。两端直接访问同一 MyPetStore 数据库。后台维护的分类会在商城首页重新加载时显示。教学分类按父编码加 _PETS 或 _SUPPLIES 识别类型，其他二级分类按自身 ID 查询。
 
 ## 当前功能
 

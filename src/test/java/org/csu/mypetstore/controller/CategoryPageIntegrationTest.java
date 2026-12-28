@@ -48,6 +48,20 @@ class CategoryPageIntegrationTest {
     }
 
     @Test
+    @Transactional
+    void customChildIsSelectableFromHome(@Autowired org.springframework.jdbc.core.JdbcTemplate db) throws Exception {
+        String code = java.util.UUID.randomUUID().toString().substring(0, 12) + "_PETS";
+        db.update("INSERT INTO category(code,parent_id,name) VALUES (?,1,?)", code, code);
+        Long id = db.queryForObject("SELECT id FROM category WHERE code=?", Long.class, code);
+        String home = mvc.perform(get("/main")).andReturn().getResponse().getContentAsString();
+        assertThat(home).contains("/category?categoryId=" + id, code);
+        var result = search("?categoryId=" + id);
+        assertThat(result.categoryId()).isEqualTo(id);
+        assertThat(result.categoryName()).isEqualTo(code);
+        assertThat(result.products()).isEmpty();
+    }
+
+    @Test
     void followsRenderedNextPage() throws Exception {
         String html = mvc.perform(get("/category?productType=SUPPLIES&sort=PRICE_DESC&pageSize=2&keyword=套装"))
                 .andReturn().getResponse().getContentAsString();
