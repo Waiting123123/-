@@ -58,8 +58,14 @@ class OrderPageTest {
             String no = "DEMO-202611-AL-0" + (i + 1);
             var receipt = orders.list(1, states[i], no, 1, 10).rows().getFirst();
             var o = receipt.order();
-            assertThat(render("/orders?status=" + states[i] + "&orderNo=" + no, 200)).contains("查看详情");
+            var list = render("/orders?status=" + states[i] + "&orderNo=" + no, 200);
+            assertThat(list).contains("查看详情");
             var html = render("/orders/" + o.getId(), 200);
+            for (String page : new String[]{list, html}) {
+                if ("SHIPPED".equals(states[i])) {
+                    assertThat(page).contains("/orders/" + o.getId() + "/confirm-receipt", "确认收货");
+                } else assertThat(page).doesNotContain("/confirm-receipt");
+            }
             assertThat(html).contains(labels[i], events[i], o.getReceiverAddress(), "¥" + o.getTotalAmount())
                     .doesNotContain("物流追踪");
             if (i == 0) assertThat(html).contains("取消订单", "释放库存", "去付款");

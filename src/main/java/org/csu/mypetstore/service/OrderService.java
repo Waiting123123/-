@@ -106,10 +106,28 @@ public class OrderService {
         return order.getId();
     }
 
-    // 支付和取消先锁同一行，等待方按最新已提交状态决定能否操作。
+    // 支付、取消和确认收货先锁同一行，等待方按最新已提交状态决定能否操作。
     private SalesOrder lockOrder(long userId, long orderId) {
         return orders.selectOne(Wrappers.<SalesOrder>lambdaQuery()
                 .eq(SalesOrder::getId, orderId).eq(SalesOrder::getUserId, userId).last("FOR UPDATE"));
+    }
+
+    public enum ReceiptResult { COMPLETED, ALREADY_COMPLETED, NOT_SHIPPED, FORBIDDEN }
+
+    @Transactional
+    public ReceiptResult confirmReceipt(long userId, long orderId) {
+        var order = lockOrder(userId, orderId);
+        if (order == null) return ReceiptResult.FORBIDDEN;
+        if ("COMPLETED".equals(order.getStatus())) return ReceiptResult.ALREADY_COMPLETED;
+        if (!"SHIPPED".equals(order.getStatus())) return ReceiptResult.NOT_SHIPPED;
+
+        int changed = orders.update(null, Wrappers.<SalesOrder>lambdaUpdate()
+                .eq(SalesOrder::getId, orderId).eq(SalesOrder::getUserId, userId)
+                .eq(SalesOrder::getStatus, "SHIPPED").isNull(SalesOrder::getCompletedAt)
+                .set(SalesOrder::getStatus, "COMPLETED")
+                .setSql("completed_at = CURRENT_TIMESTAMP"));
+        if (changed != 1) throw new IllegalStateException("确认收货状态更新失败");
+        return ReceiptResult.COMPLETED;
     }
 
     public enum Simulation { SUCCESS, FAILURE }

@@ -127,6 +127,24 @@ public class OrderController {
         }
     }
 
+    @PostMapping("/{id}/confirm-receipt")
+    public String confirmReceipt(@PathVariable long id, @SessionAttribute("customerId") long userId,
+                                 HttpServletResponse response, Model model, RedirectAttributes flash) {
+        try {
+            switch (orders.confirmReceipt(userId, id)) {
+                case FORBIDDEN -> { return error(response, model, 403, "无权操作该订单"); }
+                case COMPLETED -> flash.addFlashAttribute("notice", "确认收货成功，订单已完成。");
+                case ALREADY_COMPLETED -> flash.addFlashAttribute("notice", "订单已完成，无需重复确认收货。");
+                case NOT_SHIPPED -> flash.addFlashAttribute("notice", "只有已发货的订单可以确认收货。");
+            }
+            return "redirect:/orders/" + id;
+        } catch (org.springframework.dao.DataAccessException | org.springframework.transaction.TransactionException
+                 | IllegalStateException ex) {
+            org.slf4j.LoggerFactory.getLogger(OrderController.class).error("确认收货失败，订单 ID {}", id, ex);
+            return error(response, model, 500, "确认收货失败，请返回订单列表核对状态后重试。");
+        }
+    }
+
     @PostMapping("/{id}/cancel")
     public String cancel(@PathVariable String id, @SessionAttribute("customerId") long userId,
                          HttpServletResponse response, Model model, RedirectAttributes flash) {

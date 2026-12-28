@@ -212,6 +212,28 @@ class OrderRaceTest {
     }
 
     @Test
+    void simultaneousReceiptsOnlyCompleteOnce() throws Exception {
+        long id = orders.place(1, snapshot(1), "token", shipping);
+        assertThat(orders.pay(1, id, OrderService.Simulation.SUCCESS)).isEqualTo(OrderService.PaymentResult.PAID);
+        assertThat(db.update("UPDATE sales_order SET status='SHIPPED', shipped_at=NOW() WHERE id=? AND status='PAID'", id))
+                .isOne();
+        var gate = new CyclicBarrier(2);
+        Callable<OrderService.ReceiptResult> confirm = () -> {
+            gate.await(5, TimeUnit.SECONDS);
+            return orders.confirmReceipt(1, id);
+        };
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(confirm);
+            var second = pool.submit(confirm);
+            assertThat(java.util.List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(OrderService.ReceiptResult.COMPLETED, OrderService.ReceiptResult.ALREADY_COMPLETED);
+        }
+        var order = orders.receipt(1, id).order();
+        assertThat(order.getCompletedAt()).isAfterOrEqualTo(order.getShippedAt());
+        assertThat(count("select stock from product where id=6")).isZero();
+    }
+
+    @Test
     void simultaneousPaymentsOnlySucceedOnce() throws Exception {
         long id = orders.place(1, snapshot(1), "token", shipping);
         var gate = new CyclicBarrier(2);

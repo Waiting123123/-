@@ -57,6 +57,7 @@
             </div>
             <footer><p th:text="|共 ${row.lines.size()} 种商品|"></p><div>
               <form th:replace="~{orderCancel :: cancel(${o})}"></form>
+              <form th:replace="~{orderReceipt :: confirm(${o},'order-primary')}"></form>
               <a class="order-primary order-primary--pay" th:if="${o.status == 'PENDING_PAYMENT'}"
                  th:href="@{/orders/{id}/payment(id=${o.id})}">去付款</a>
               <a class="order-primary" th:href="${url}">查看详情</a>

@@ -1,0 +1,7 @@
+<form xmlns:th="http://www.thymeleaf.org" th:fragment="confirm(item,buttonClass)"
+      th:if="${item.status == 'SHIPPED'}" method="post"
+      th:action="@{/orders/{id}/confirm-receipt(id=${item.id})}" th:attr="data-number=${item.orderNo}"
+      onsubmit="return confirm('确认已收到订单 ' + this.dataset.number + ' 的全部商品？确认后订单将完成。')">
+  <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+  <button type="submit" th:class="${buttonClass}">确认收货</button>
+</form>

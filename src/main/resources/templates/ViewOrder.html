@@ -64,6 +64,9 @@
           <ul><li><span>商品数量</span><b th:text="|${quantity} 件|"></b></li></ul>
           <div><span th:text="${order.amountLabel}"></span><strong th:text="|¥${#numbers.formatDecimal(order.totalAmount,1,2,'POINT')}|"></strong></div>
         </section>
+        <div class="order-detail-actions" th:if="${order.status == 'SHIPPED'}">
+          <form th:replace="~{orderReceipt :: confirm(${order},'order-action-primary')}"></form>
+        </div>
         <div class="order-detail-actions" th:if="${order.status == 'PENDING_PAYMENT'}">
           <form th:replace="~{orderCancel :: cancel(${order})}"></form>
           <a class="order-action-primary" th:href="@{/orders/{id}/payment(id=${order.id})}">去付款</a>
