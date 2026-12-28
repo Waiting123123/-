@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>控制台 · MyPetStore</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="dashboard">
+<aside>
+  <div class="brand"><span>🐾</span> MyPetStore</div>
+  <nav aria-label="管理导航">
+    <a th:href="@{/main}" aria-current="page">控制台</a>
+    <span aria-disabled="true">分类管理</span>
+    <span aria-disabled="true">商品管理</span>
+    <span aria-disabled="true">库存管理</span>
+    <span aria-disabled="true">订单管理</span>
+  </nav>
+</aside>
+<div>
+  <header>
+    <strong>商城管理后台</strong>
+    <span th:text="${adminName}"></span>
+    <form th:action="@{/logout}" method="post">
+      <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+      <button type="submit">退出登录</button>
+    </form>
+  </header>
+  <main>
+    <h1>控制台</h1>
+    <section class="panel">
+      <h2 th:text="|欢迎，${adminName}|"></h2>
+      <p>当前已使用管理员身份登录。分类、商品、库存和订单管理暂未开放。</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

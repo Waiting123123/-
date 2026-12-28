@@ -23,10 +23,11 @@ class AdminApplicationTest {
     }
 
     @Test
-    void rendersWelcomePage(@Autowired WebApplicationContext context) throws Exception {
+    void rendersLoginPage(@Autowired WebApplicationContext context) throws Exception {
         var mvc = MockMvcBuilders.webAppContextSetup(context).build();
-        String html = mvc.perform(get("/")).andExpect(status().isOk())
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection());
+        String html = mvc.perform(get("/login")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("MyPetStore-admin", "管理端已启动");
+        assertThat(html).contains("管理员登录", "_csrf");
     }
 }
