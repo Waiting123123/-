@@ -81,3 +81,20 @@ input[readonly] { background: #f3f6fa; color: #54677a; }
 .restock { display: flex; gap: 8px; align-items: center; }
 .restock input[type=number] { width: 126px; padding: 7px 9px; }
 .restock button { padding: 7px 14px; white-space: nowrap; }
+
+.orders small { display: block; color: #596d82; margin-top: 3px; }
+.orders td:nth-child(2) { white-space: normal; min-width: 100px; }
+.orders td:nth-child(n+3) { white-space: nowrap; }
+.badge[data-status=PENDING_PAYMENT] { color: #864610; background: #fff0d9; }
+.badge[data-status=PAID], .badge[data-status=SHIPPED] { color: #155da3; background: #e4f1ff; }
+.badge[data-status=COMPLETED] { color: #116647; background: #dcf6eb; }
+.order-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin-bottom: 22px; }
+.order-grid dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 14px 22px; margin: 20px 0 0; }
+.order-grid dt { color: #596d82; }
+.order-grid dd { margin: 0; overflow-wrap: anywhere; }
+.order-lines { grid-column: 1/-1; min-width: 0; }
+.order-lines h2 { margin-bottom: 16px; }
+.order-lines strong { font-size: 19px; color: #1664b6; }
+@media (max-width: 1050px) {
+  .order-grid { grid-template-columns: minmax(0,1fr); }
+}

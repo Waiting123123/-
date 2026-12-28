@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>订单管理 · MyPetStore</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="dashboard" th:with="orderPage=true">
+<aside th:replace="~{main :: sidebar}"></aside>
+<div class="workspace">
+  <header th:replace="~{main :: header}"></header>
+  <main>
+    <h1>订单管理</h1>
+    <section class="panel">
+      <div th:if="${problem}">
+        <p role="alert" th:text="${problem}"></p><a th:href="@{/orders}">返回订单管理</a>
+      </div>
+      <th:block th:if="${result != null}" th:with="f=${filter}">
+        <form class="filters product-filters" method="get" th:action="@{/orders}">
+          <input type="search" name="orderNo" aria-label="订单号" placeholder="输入完整订单号" maxlength="40" th:value="${f.orderNo}">
+          <select name="status" aria-label="订单状态">
+            <option th:each="s : ${states}" th:value="${s.key}" th:selected="${s.key == f.status}" th:text="${s.value}"></option>
+          </select>
+          <label>每页 <input type="number" name="pageSize" min="1" max="50" required th:value="${f.size}"> 条</label>
+          <button>查询</button><a th:href="@{/orders}">清空筛选</a>
+        </form>
+        <div class="scroll" th:unless="${result.rows.isEmpty()}">
+          <table class="orders">
+            <thead><tr><th>订单号</th><th>所属用户</th><th>下单时间</th><th>订单金额</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="o : ${result.rows}">
+              <td th:text="${o.orderNo}"></td>
+              <td><strong th:text="${o.displayName}"></strong><small th:text="${o.username}"></small></td>
+              <td th:text="${#temporals.format(o.createdAt,'yyyy-MM-dd HH:mm:ss')}"></td>
+              <td th:text="|¥${#numbers.formatDecimal(o.totalAmount,1,2,'POINT')}|"></td>
+              <td><span class="badge" th:attr="data-status=${o.status}" th:text="${states[o.status]}"></span></td>
+              <td><a th:href="@{/orders/{id}(id=${o.id},orderNo=${f.orderNo},status=${f.status},page=${f.page},pageSize=${f.size})}">查看详情</a></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p th:if="${result.total == 0}">没有符合条件的订单，请检查完整订单号或清空筛选。</p>
+        <div class="pager" th:if="${result.total > 0}">
+          <span th:if="${result.rows.isEmpty()}">已超过最后一页</span>
+          <span th:unless="${result.rows.isEmpty()}" th:text="|共 ${result.total} 笔订单 · 第 ${f.page} / ${result.pages} 页|"></span>
+          <a th:if="${f.page > 1}" th:href="@{/orders(orderNo=${f.orderNo},status=${f.status},pageSize=${f.size},page=${f.page > result.pages ? 1 : f.page - 1})}" th:text="${f.page > result.pages ? '返回第一页' : '上一页'}"></a>
+          <a th:if="${f.page < result.pages}" th:href="@{/orders(orderNo=${f.orderNo},status=${f.status},pageSize=${f.size},page=${f.page + 1})}">下一页</a>
+        </div>
+      </th:block>
+    </section>
+  </main>
+</div>
+</body>
+</html>
