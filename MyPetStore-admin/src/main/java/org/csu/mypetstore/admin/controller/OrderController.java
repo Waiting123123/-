@@ -8,6 +8,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 import java.util.Map;
 
 @Controller
@@ -45,6 +47,23 @@ public class OrderController {
         }
         model.addAttribute("detail", detail);
         return "order-detail";
+    }
+
+    @PostMapping("/{id}/ship")
+    public String ship(@PathVariable long id, @RequestParam Map<String, String> params,
+                       RedirectAttributes redirect) {
+        var filter = Filter.parse(params);
+        var result = orders.ship(id);
+        redirect.addFlashAttribute("notice", switch (result) {
+            case SHIPPED -> "发货成功，订单已更新为已发货。";
+            case ALREADY_HANDLED -> "该订单已处理，请勿重复发货。";
+            case NOT_PAID -> "仅已支付且待发货的订单可以发货。";
+            case NOT_FOUND -> "订单不存在，请重新查询。";
+        });
+        redirect.addAttribute("orderNo", filter.orderNo()).addAttribute("status", filter.status())
+                .addAttribute("page", filter.page()).addAttribute("pageSize", filter.size());
+        return "detail".equals(params.get("from")) && result != OrderService.Shipment.NOT_FOUND
+                ? "redirect:/orders/" + id : "redirect:/orders";
     }
 
     @ExceptionHandler({OrderService.Invalid.class, MethodArgumentTypeMismatchException.class})

@@ -2,6 +2,7 @@ package org.csu.mypetstore.admin.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -20,6 +21,12 @@ public interface OrderMapper {
 
     record Line(long productId, String skuSnapshot, String productNameSnapshot, String coverImageSnapshot,
                 BigDecimal unitPrice, int quantity, BigDecimal lineAmount) {}
+
+    @Update("""
+            UPDATE sales_order SET status = 'SHIPPED', shipped_at = CURRENT_TIMESTAMP
+            WHERE id = #{id} AND status = 'PAID' AND paid_at IS NOT NULL AND shipped_at IS NULL
+            """)
+    int ship(long id);
 
     String FILTER = """
             <where>

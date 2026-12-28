@@ -61,6 +61,16 @@ public class OrderService {
         return new Page(rows, total, (total + filter.size() - 1) / filter.size());
     }
 
+    public enum Shipment { SHIPPED, ALREADY_HANDLED, NOT_PAID, NOT_FOUND }
+
+    @Transactional
+    public Shipment ship(long id) {
+        if (orders.ship(id) == 1) return Shipment.SHIPPED;
+        var current = orders.header(id);
+        if (current == null) return Shipment.NOT_FOUND;
+        return current.shippedAt() != null ? Shipment.ALREADY_HANDLED : Shipment.NOT_PAID;
+    }
+
     public Detail detail(long id) {
         var order = orders.header(id);
         if (order == null) return null;

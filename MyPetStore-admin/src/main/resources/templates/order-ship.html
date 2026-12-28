@@ -1,0 +1,12 @@
+<form xmlns:th="http://www.thymeleaf.org" th:fragment="ship(order,filter,source)"
+      th:if="${order.status == 'PAID'}" method="post"
+      th:action="@{/orders/{id}/ship(id=${order.id})}" th:attr="data-number=${order.orderNo}"
+      onsubmit="return confirm('确认将订单 ' + this.dataset.number + ' 标记为已发货？')">
+  <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+  <input type="hidden" name="from" th:value="${source}">
+  <input type="hidden" name="orderNo" th:value="${filter.orderNo}">
+  <input type="hidden" name="status" th:value="${filter.status}">
+  <input type="hidden" name="page" th:value="${filter.page}">
+  <input type="hidden" name="pageSize" th:value="${filter.size}">
+  <button type="submit">确认发货</button>
+</form>

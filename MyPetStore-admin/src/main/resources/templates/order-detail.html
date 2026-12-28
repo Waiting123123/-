@@ -15,12 +15,15 @@
       <h1>订单详情</h1>
       <a th:href="@{/orders(orderNo=${f.orderNo},status=${f.status},pageSize=${f.size},page=${f.page})}">← 返回订单列表</a>
     </div>
+    <p role="status" th:if="${notice}" th:text="${notice}"></p>
     <div class="order-grid">
       <section class="panel">
         <h2>订单与收货信息</h2>
         <dl>
           <dt>订单号</dt><dd th:text="${o.orderNo}"></dd>
           <dt>状态</dt><dd><span class="badge" th:attr="data-status=${o.status}" th:text="${states[o.status]}"></span></dd>
+          <dt th:if="${o.status == 'PAID'}">操作</dt>
+          <dd th:if="${o.status == 'PAID'}"><th:block th:replace="~{order-ship :: ship(${o},${f},'detail')}"></th:block></dd>
           <dt>所属用户</dt><dd th:text="|${o.displayName}（${o.username} · ID ${o.userId}）|"></dd>
           <dt>收货人</dt><dd th:text="${o.receiverName}"></dd>
           <dt>联系电话</dt><dd th:text="${o.receiverPhone}"></dd>

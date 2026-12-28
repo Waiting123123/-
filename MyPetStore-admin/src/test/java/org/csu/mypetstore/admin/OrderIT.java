@@ -66,7 +66,11 @@ class OrderIT {
             String html = render("/orders/"+id+"?status="+statuses[i]+"&pageSize=2&page=2",200);
             assertThat(html).contains(no, "alice", o.receiverName(), o.receiverAddress(), o.receiverPhone(),
                     "¥"+o.totalAmount(), events[i], "page=2", "pageSize=2", "status="+statuses[i])
-                    .doesNotContain("确认发货","修改状态","password_hash");
+                    .doesNotContain("修改状态","password_hash");
+            for (String page : new String[]{html, render("/orders?orderNo=" + no, 200)}) {
+                if (i == 1) assertThat(page).contains("确认发货", "/orders/" + id + "/ship");
+                else assertThat(page).doesNotContain("确认发货", "/ship");
+            }
             if (o.paidAt() == null) assertThat(html).contains("未支付").doesNotContain("支付凭证","MOCK");
             else assertThat(html).contains("MOCK",o.paymentNo());
             assertThat(detail.lines()).hasSizeGreaterThanOrEqualTo(2);
@@ -93,6 +97,52 @@ class OrderIT {
             assertThat(render("/orders"+path,400)).contains("返回订单管理");
         }
         assertThat(render("/orders/9223372036854775807",404)).contains("订单不存在");
+    }
+
+    @Test
+    @Transactional
+    void shipOnceAndPreserveSnapshots() throws Exception {
+        String no = "DEMO-202611-AL-02";
+        long id = orders.search(new Filter(no,"PAID",1,10)).rows().getFirst().id();
+        var before = orders.detail(id);
+        String url = "/orders/" + id + "/ship";
+        session.setAttribute("adminCsrf", "test");
+        mvc.perform(post(url).session(session).param("_csrf","test").param("from","detail")
+                        .param("status","PAID").param("page","2").param("pageSize","5").param("orderNo",no))
+                .andExpect(redirectedUrl("/orders/" + id + "?orderNo=" + no + "&status=PAID&page=2&pageSize=5"))
+                .andExpect(flash().attribute("notice","发货成功，订单已更新为已发货。"));
+        var after = orders.detail(id);
+        assertThat(after.order().status()).isEqualTo("SHIPPED");
+        assertThat(after.order().shippedAt()).isAfterOrEqualTo(before.order().paidAt());
+        assertThat(after).usingRecursiveComparison().ignoringFields("order.status","order.shippedAt").isEqualTo(before);
+        assertThat(render("/orders/" + id,200)).contains("已发货","发货时间").doesNotContain("确认发货");
+        mvc.perform(post(url).session(session).param("_csrf","test"))
+                .andExpect(redirectedUrl("/orders?orderNo=&status=ALL&page=1&pageSize=10"))
+                .andExpect(flash().attribute("notice","该订单已处理，请勿重复发货。"));
+        assertThat(orders.detail(id)).isEqualTo(after);
+    }
+
+    @Test
+    @Transactional
+    void disallowOtherStatesAndUnauthorizedRequests() throws Exception {
+        for (int i : new int[]{1,3,4,5}) {
+            long id = orders.search(new Filter("DEMO-202611-AL-0"+i,"ALL",1,10)).rows().getFirst().id();
+            var before = orders.detail(id);
+            assertThat(orders.ship(id)).isEqualTo(i == 1 || i == 5
+                    ? OrderService.Shipment.NOT_PAID : OrderService.Shipment.ALREADY_HANDLED);
+            assertThat(orders.detail(id)).isEqualTo(before);
+        }
+        assertThat(orders.ship(Long.MAX_VALUE)).isEqualTo(OrderService.Shipment.NOT_FOUND);
+        long id = orders.search(new Filter("DEMO-202611-AL-02","PAID",1,10)).rows().getFirst().id();
+        String path = "/orders/" + id + "/ship";
+        mvc.perform(post(path)).andExpect(redirectedUrl("/login"));
+        mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
+        mvc.perform(get(path).session(session)).andExpect(status().isMethodNotAllowed());
+        var customer = new MockHttpSession();
+        customer.setAttribute("adminId", db.queryForObject("SELECT id FROM store_user WHERE username='alice'", Long.class));
+        customer.setAttribute("adminCsrf", "test");
+        mvc.perform(post(path).session(customer).param("_csrf","test")).andExpect(redirectedUrl("/login"));
+        assertThat(orders.detail(id).order().status()).isEqualTo("PAID");
     }
 
     @Test
