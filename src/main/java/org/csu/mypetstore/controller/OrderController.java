@@ -1,0 +1,111 @@
+package org.csu.mypetstore.controller;
+
+import jakarta.servlet.http.HttpServletResponse;
+import org.csu.mypetstore.service.CartService;
+import org.csu.mypetstore.service.OrderService;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@Controller
+@RequestMapping("/orders")
+public class OrderController {
+    private final OrderService orders;
+    private final CartService carts;
+    private final ResourceLoader resources;
+
+    public OrderController(OrderService orders, CartService carts, ResourceLoader resources) {
+        this.orders = orders;
+        this.carts = carts;
+        this.resources = resources;
+    }
+
+    private static final Map<String, String> STATES;
+    static {
+        var states = new LinkedHashMap<String, String>();
+        states.put("ALL", "全部");
+        states.put("PENDING_PAYMENT", "待支付");
+        states.put("PAID", "待发货");
+        states.put("SHIPPED", "已发货");
+        states.put("COMPLETED", "已完成");
+        states.put("CANCELLED", "已取消");
+        STATES = java.util.Collections.unmodifiableMap(states);
+    }
+
+    @ModelAttribute
+    void navigation(@SessionAttribute("customerId") long userId, @RequestAttribute String customerName, Model model) {
+        model.addAttribute("states", STATES);
+        model.addAttribute("customerName", customerName);
+        model.addAttribute("cartCount", carts.count(userId));
+        model.addAttribute("ordersActive", true);
+    }
+
+    private String error(HttpServletResponse response, Model model, int code, String message) {
+        response.setStatus(code);
+        model.addAttribute("problem", message);
+        return "ListOrders";
+    }
+
+    @GetMapping
+    public String list(@SessionAttribute("customerId") long userId, @RequestParam Map<String, String> params,
+                       HttpServletResponse response, Model model) {
+        String status = params.getOrDefault("status", "ALL");
+        String orderNo = params.getOrDefault("orderNo", "").strip();
+        if (!STATES.containsKey(status))
+            return error(response, model, 400, "订单状态无效");
+        if (orderNo.codePointCount(0, orderNo.length()) > 40)
+            return error(response, model, 400, "订单号不能超过 40 个字符");
+        int page;
+        int size;
+        try {
+            page = Math.max(1, Integer.parseInt(params.getOrDefault("page", "1")));
+        } catch (NumberFormatException ex) {
+            return error(response, model, 400, "页码须为有效整数");
+        }
+        try {
+            size = Integer.parseInt(params.getOrDefault("pageSize", "10"));
+        } catch (NumberFormatException ex) {
+            size = 0;
+        }
+        if (size < 1 || size > 50) return error(response, model, 400, "每页条数须为 1 至 50 的整数");
+        var result = orders.list(userId, status, orderNo, page, size);
+        var covers = new HashMap<Long, String>();
+        for (var row : result.rows()) {
+            covers.put(row.order().getId(), ProductImages.imagePath(resources, row.lines().getFirst().getCoverImageSnapshot()));
+        }
+        model.addAttribute("covers", covers);
+        model.addAttribute("result", result);
+        model.addAttribute("status", status);
+        model.addAttribute("orderNo", orderNo);
+        model.addAttribute("page", page);
+        model.addAttribute("size", size);
+        return "ListOrders";
+    }
+
+    @GetMapping("/{id}")
+    public String receipt(@PathVariable String id, @SessionAttribute("customerId") long userId,
+                          HttpServletResponse response, Model model) {
+        long key;
+        try {
+            key = Long.parseLong(id);
+        } catch (NumberFormatException ex) {
+            return error(response, model, 400, "订单编号格式错误");
+        }
+        var receipt = orders.receipt(userId, key);
+        if (receipt == null) return error(response, model, 403, "无权查看该订单");
+        var covers = new HashMap<Long, String>();
+        for (var line : receipt.lines()) {
+            covers.put(line.getId(), ProductImages.imagePath(resources, line.getCoverImageSnapshot()));
+        }
+        model.addAttribute("covers", covers);
+        model.addAttribute("order", receipt.order());
+        model.addAttribute("quantity", receipt.quantity());
+        model.addAttribute("lines", receipt.lines());
+        return "ViewOrder";
+    }
+}

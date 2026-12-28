@@ -46,6 +46,7 @@ public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
         if (request.getAttribute("customerName") == null && path.matches("/(orders|cart|checkout)(/.*)?")) {
             String target = "/login";
             if (path.startsWith("/cart") || path.equals("/checkout")) target += "?returnTo=/cart";
+            if (path.startsWith("/orders")) target += "?returnTo=/orders";
             response.sendRedirect(request.getContextPath() + target);
             return false;
         }

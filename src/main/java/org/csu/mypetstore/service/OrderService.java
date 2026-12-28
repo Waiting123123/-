@@ -8,6 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -103,7 +106,35 @@ public class OrderService {
         return order.getId();
     }
 
-    public record Receipt(SalesOrder order, List<SalesOrderItem> lines) {}
+    public record Page(List<Receipt> rows, Map<String, Long> counts, long total, long pages) {}
+
+    @Transactional(readOnly = true)
+    public Page list(long userId, String status, String orderNo, int page, int pageSize) {
+        var counts = new HashMap<String, Long>();
+        for (var count : orders.counts(userId)) counts.put(count.status(), count.amount());
+        counts.put("ALL", counts.values().stream().mapToLong(Long::longValue).sum());
+        var query = Wrappers.<SalesOrder>lambdaQuery().eq(SalesOrder::getUserId, userId)
+                .eq(!"ALL".equals(status), SalesOrder::getStatus, status)
+                .eq(!orderNo.isEmpty(), SalesOrder::getOrderNo, orderNo);
+        long total = orders.selectCount(query);
+        long pages = (total + pageSize - 1) / pageSize;
+        if (page > pages) return new Page(List.of(), counts, total, pages);
+
+        long offset = (long) (page - 1) * pageSize;
+        var headers = orders.selectList(query.orderByDesc(SalesOrder::getCreatedAt)
+                .orderByDesc(SalesOrder::getId).last("LIMIT " + pageSize + " OFFSET " + offset));
+        var lines = details.selectList(Wrappers.<SalesOrderItem>lambdaQuery()
+                .in(SalesOrderItem::getOrderId, headers.stream().map(SalesOrder::getId).toList())
+                .orderByAsc(SalesOrderItem::getId)).stream().collect(Collectors.groupingBy(SalesOrderItem::getOrderId));
+        var rows = headers.stream().map(order -> new Receipt(order, lines.get(order.getId()))).toList();
+        return new Page(rows, counts, total, pages);
+    }
+
+    public record Receipt(SalesOrder order, List<SalesOrderItem> lines) {
+        public int quantity() {
+            return lines.stream().mapToInt(SalesOrderItem::getQuantity).sum();
+        }
+    }
 
     @Transactional(readOnly = true)
     public Receipt receipt(long userId, long id) {

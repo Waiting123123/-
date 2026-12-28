@@ -64,7 +64,7 @@ class LoginIntegrationTest {
         mvc.perform(post("/logout").session(session).param("_csrf", (String) session.getAttribute("csrfToken")))
                 .andExpect(redirectedUrl("/main"));
         assertThat(session.isInvalid()).isTrue();
-        mvc.perform(get("/orders")).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/orders")).andExpect(redirectedUrl("/login?returnTo=/orders"));
     }
 
     @Test

@@ -68,23 +68,6 @@ public class CheckoutController {
         return render(session, userId, customerName, model, flash, shipping, confirmation);
     }
 
-    @GetMapping("/orders/{id}")
-    public String receipt(@PathVariable long id, @SessionAttribute("customerId") long userId,
-                          @RequestAttribute String customerName, Model model) {
-        var receipt = orders.receipt(userId, id);
-        if (receipt == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        var covers = new HashMap<Long, String>();
-        for (var line : receipt.lines()) {
-            covers.put(line.getId(), ProductImages.imagePath(resources, line.getCoverImageSnapshot()));
-        }
-        model.addAttribute("customerName", customerName);
-        model.addAttribute("cartCount", carts.count(userId));
-        model.addAttribute("covers", covers);
-        model.addAttribute("order", receipt.order());
-        model.addAttribute("lines", receipt.lines());
-        return "ViewOrder";
-    }
-
     private String render(HttpSession session, long userId, String customerName, Model model,
                           RedirectAttributes flash, Shipping shipping, String confirmation) {
         var cart = carts.read(userId);

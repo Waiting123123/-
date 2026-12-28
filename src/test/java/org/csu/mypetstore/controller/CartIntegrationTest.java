@@ -223,6 +223,6 @@ class CartIntegrationTest {
         assertThat(html).contains("待支付", "¥" + cart.total(), "张三", "长沙");
         for (var line : cart.lines()) assertThat(html).contains(line.product().getSku(), "¥" + line.subtotal());
         session.setAttribute("customerId", 2L);
-        mvc.perform(get(url).session(session)).andExpect(status().isNotFound());
+        mvc.perform(get(url).session(session)).andExpect(status().isForbidden());
     }
 }

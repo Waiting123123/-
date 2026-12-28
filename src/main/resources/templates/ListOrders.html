@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyPetStore | 我的订单</title>
+  <link rel="stylesheet" th:href="@{/css/jpetstore.css}">
+</head>
+<body class="orders-page">
+<div class="mpa-shell orders-shell">
+  <header th:replace="~{Cart :: header}"></header>
+  <main class="orders-main">
+    <div class="orders-empty" th:if="${problem}">
+      <h2 role="alert" th:text="${problem}"></h2><a th:href="@{/orders}">返回我的订单</a>
+    </div>
+    <th:block th:unless="${problem}">
+      <section class="orders-intro">
+        <div><span>MY ORDERS</span><h1>我的订单</h1><p>查看订单状态和下单时的商品信息。</p></div>
+        <div class="orders-overview">
+          <span th:each="key,iter : ${states.keySet()}" th:if="${iter.index < 3}">
+            <b th:text="${result.counts[key] ?: 0}"></b><small th:text="${states[key]}"></small>
+          </span>
+        </div>
+      </section>
+      <nav class="orders-tabs" aria-label="订单状态">
+        <a th:each="state : ${states}" th:classappend="${state.key == status} ? 'is-active'"
+           th:href="@{/orders(status=${state.key},orderNo=${orderNo},pageSize=${size})}">
+          <span th:text="${state.value}"></span>
+        </a>
+      </nav>
+      <form class="order-search" method="get" th:action="@{/orders}">
+        <input type="hidden" name="status" th:value="${status}">
+        <input type="search" name="orderNo" placeholder="输入完整订单号" aria-label="订单号" maxlength="40" th:value="${orderNo}">
+        <label>每页 <input type="number" name="pageSize" min="1" max="50" required th:value="${size}"> 条</label>
+        <button class="order-primary" type="submit">搜索</button>
+        <a th:href="@{/orders}">清空筛选</a>
+      </form>
+      <section class="orders-content">
+        <div class="orders-list">
+          <article class="order-card" th:each="row : ${result.rows}"
+                   th:with="o=${row.order},first=${row.lines[0]},url=@{/orders/{id}(id=${o.id})}">
+            <header>
+              <div><span>订单编号</span><b th:text="${o.orderNo}"></b><small th:text="${#temporals.format(o.createdAt,'yyyy-MM-dd HH:mm:ss')}"></small></div>
+              <strong class="order-status" th:attr="data-state=${o.status}" th:text="${states[o.status]}"></strong>
+            </header>
+            <div class="order-card__body">
+              <a class="order-card__image" th:href="${url}">
+                <img th:src="@{${covers[o.id]}}" alt=""><span th:text="|共 ${row.quantity()} 件|"></span>
+              </a>
+              <div class="order-card__product">
+                <small th:text="${first.skuSnapshot}"></small>
+                <h2><a th:href="${url}" th:text="${first.productNameSnapshot}"></a></h2>
+                <p th:text="|× ${first.quantity}|"></p>
+                <span th:if="${row.lines.size() > 1}" th:text="|另有 ${row.lines.size()-1} 种商品|"></span>
+              </div>
+              <div class="order-card__price"><small th:text="${o.amountLabel}"></small><strong th:text="|¥${#numbers.formatDecimal(o.totalAmount,1,2,'POINT')}|"></strong></div>
+            </div>
+            <footer><p th:text="|共 ${row.lines.size()} 种商品|"></p><div><a class="order-primary" th:href="${url}">查看详情</a></div></footer>
+          </article>
+          <div class="orders-empty" th:if="${result.rows.isEmpty()}">
+            <span>♡</span><h2 th:text="${result.total > 0 ? '已超过最后一页' : '暂时没有相关订单'}"></h2>
+            <a th:if="${result.total > 0}" th:href="@{/orders(status=${status},orderNo=${orderNo},pageSize=${size})}">返回第一页</a>
+            <a th:href="@{/category}">去逛逛</a>
+          </div>
+          <nav class="order-pager" aria-label="订单翻页" th:unless="${result.rows.isEmpty()}">
+            <a th:if="${page > 1}" th:href="@{/orders(status=${status},orderNo=${orderNo},pageSize=${size},page=${page-1})}">← 上一页</a>
+            <span th:text="|第 ${page} / ${result.pages} 页 · 共 ${result.total} 笔|"></span>
+            <a th:if="${page < result.pages}" th:href="@{/orders(status=${status},orderNo=${orderNo},pageSize=${size},page=${page+1})}">下一页 →</a>
+          </nav>
+        </div>
+        <aside class="orders-side">
+          <div class="orders-side__card">
+            <span>ORDER SERVICE</span><h2>订单服务</h2>
+            <a th:href="@{/cart}"><b>＋</b><span>购物车<small>查看已选商品</small></span><i>→</i></a>
+            <a th:href="@{/category}"><b>♡</b><span>继续选购<small>浏览全部分类</small></span><i>→</i></a>
+          </div>
+          <div class="orders-help"><span>查询提示</span><h3>找不到订单？</h3><p>请选择全部状态，输入完整订单号，或清空筛选查看所有订单。</p></div>
+        </aside>
+      </section>
+    </th:block>
+  </main>
+</div>
+</body>
+</html>

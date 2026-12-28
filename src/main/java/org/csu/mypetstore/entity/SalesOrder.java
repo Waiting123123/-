@@ -23,4 +23,18 @@ public class SalesOrder {
     private String receiverPhone;
     private String receiverAddress;
     private LocalDateTime createdAt;
+    private String paymentMethod;
+    private String paymentNo;
+    private LocalDateTime paidAt;
+    private LocalDateTime shippedAt;
+    private LocalDateTime completedAt;
+    private LocalDateTime cancelledAt;
+
+    public String getAmountLabel() {
+        return switch (status) {
+            case "PENDING_PAYMENT" -> "应付";
+            case "CANCELLED" -> "订单金额";
+            default -> "已模拟支付";
+        };
+    }
 }

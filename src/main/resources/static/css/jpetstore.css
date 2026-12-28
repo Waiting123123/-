@@ -4717,3 +4717,35 @@ button.cart-checkout { border: 0; width: 100%; cursor: pointer; }
   .checkout-row > :first-child { grid-column: 1/-1; }
   .checkout-row > :nth-child(2) { text-align: left; }
 }
+
+.orders-tabs { grid-template-columns: repeat(6, minmax(80px, 1fr)); overflow-x: auto; }
+.order-search, .order-pager {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: white;
+  flex-wrap: wrap;
+  font-size: .82rem;
+}
+.order-search input { padding: 10px; border: 1px solid #dedfdf; font: inherit; }
+.order-search input[type=search] { flex: 1 1 230px; min-width: 0; }
+.order-search button { cursor: pointer; border: none; }
+.order-pager { justify-content: center; }
+.order-search a, .order-pager a { color: var(--orders-blue); }
+.order-status[data-state] { white-space: nowrap; color: #17649c; background: #e9f3fb; }
+.order-status[data-state=PENDING_PAYMENT] { color: #9b5515; background: #fff0df; }
+.order-status[data-state=COMPLETED] { color: #288156; background: #e8f6ee; }
+.order-status[data-state=CANCELLED] { color: #62686e; background: #eee; }
+.order-card header div, .order-state-banner div, .order-address-card div, .order-info-card dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-info-card dt { flex-shrink: 0; }
+.order-info-card dd { margin-left: 12px; text-align: right; }
+.order-product-row { grid-template-columns: auto minmax(0,1fr) auto; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .orders-tabs { grid-template-columns: repeat(3, 1fr); }
+  .order-card header div { flex-wrap: wrap; }
+  .order-progress small { white-space: normal; }
+}

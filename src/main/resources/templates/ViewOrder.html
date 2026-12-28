@@ -6,40 +6,63 @@
   <title>MyPetStore | 订单详情</title>
   <link rel="stylesheet" th:href="@{/css/jpetstore.css}">
 </head>
-<body class="cart-page">
-<div class="mpa-shell cart-shell">
+<body class="order-detail-page">
+<div class="mpa-shell order-detail-shell">
   <header th:replace="~{Cart :: header}"></header>
-  <main class="cart-main">
-    <section class="cart-intro">
-      <div><span>ORDER DETAILS</span><h1>订单详情</h1>
-        <p style="overflow-wrap:anywhere" th:text="|订单号 ${order.orderNo}|"></p>
-        <p th:text="${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></p>
-      </div>
-      <a th:href="@{/category}">继续选购 →</a>
+  <main class="order-detail-main" th:with="fmt='yyyy-MM-dd HH:mm:ss'">
+    <nav class="order-detail-breadcrumb"><a th:href="@{/orders}">我的订单</a><span>›</span><b>订单详情</b></nav>
+    <section class="order-state-banner">
+      <div><span>ORDER DETAILS</span><h1 th:text="${states[order.status]}"></h1><p th:text="|订单号 ${order.orderNo}|"></p></div>
+      <strong class="order-status" th:attr="data-state=${order.status}" th:text="|共 ${quantity} 件|"></strong>
     </section>
-    <section class="cart-layout">
-      <article class="cart-items-panel">
-        <div class="shipping" style="overflow-wrap:anywhere">
-          <h2>收货信息</h2>
-          <span th:text="${order.receiverName}"></span><span th:text="${order.receiverPhone}"></span>
-          <div style="grid-column:1/-1" th:text="${order.receiverAddress}"></div>
-        </div>
-        <div class="checkout-row checkout-labels"><b>成交商品</b><span>单价</span><span>数量</span><span>小计</span></div>
-        <div class="checkout-row" th:each="line : ${lines}">
-          <div class="cart-product">
-            <div class="cart-product__image"><img th:src="@{${covers[line.id]}}" alt=""></div>
-            <div class="cart-product__info"><small th:text="${line.skuSnapshot}"></small><h2 th:text="${line.productNameSnapshot}"></h2></div>
+    <section class="order-progress">
+      <span class="is-complete"><b>✓</b><i>提交订单</i><small th:text="${#temporals.format(order.createdAt,fmt)}"></small></span>
+      <th:block th:if="${order.cancelledAt != null}">
+        <em></em><span class="is-active"><b>×</b><i>已取消</i><small th:text="${#temporals.format(order.cancelledAt,fmt)}"></small></span>
+      </th:block>
+      <th:block th:unless="${order.cancelledAt != null}">
+        <em></em><span th:class="${order.paidAt != null ? 'is-complete' : 'is-active'}"><b>2</b><i>模拟支付</i><small th:text="${#temporals.format(order.paidAt,fmt)}"></small></span>
+        <em></em><span th:class="${order.shippedAt != null ? 'is-complete' : ''}"><b>3</b><i>发货</i><small th:text="${#temporals.format(order.shippedAt,fmt)}"></small></span>
+        <em></em><span th:class="${order.completedAt != null ? 'is-complete' : ''}"><b>4</b><i>完成</i><small th:text="${#temporals.format(order.completedAt,fmt)}"></small></span>
+      </th:block>
+    </section>
+    <section class="order-detail-layout">
+      <div class="order-detail-content">
+        <article class="order-address-card">
+          <div class="order-address-icon">⌖</div>
+          <div><span>收货信息</span><h2 th:text="|${order.receiverName} · ${order.receiverPhone}|"></h2><p th:text="${order.receiverAddress}"></p></div>
+        </article>
+        <article class="order-products">
+          <header><span>商品清单</span><small th:text="|共 ${quantity} 件商品|"></small></header>
+          <div class="order-product-row" th:each="line : ${lines}">
+            <a><img th:src="@{${covers[line.id]}}" th:alt="${line.productNameSnapshot}"></a>
+            <div><small th:text="${line.skuSnapshot}"></small><h2 th:text="${line.productNameSnapshot}"></h2>
+              <p th:text="|单价 ¥${#numbers.formatDecimal(line.unitPrice,1,2,'POINT')}|"></p></div>
+            <span><strong th:text="|¥${#numbers.formatDecimal(line.lineAmount,1,2,'POINT')}|"></strong><small th:text="|× ${line.quantity}|"></small></span>
           </div>
-          <span th:text="|¥${#numbers.formatDecimal(line.unitPrice,1,2,'POINT')}|"></span>
-          <span th:text="|× ${line.quantity}|"></span>
-          <strong th:text="|¥${#numbers.formatDecimal(line.lineAmount,1,2,'POINT')}|"></strong>
-        </div>
-      </article>
-      <aside class="cart-summary">
-        <div class="cart-summary__title"><span>STATUS</span>
-          <h2 th:text="${order.status == 'PENDING_PAYMENT' ? '待支付' : order.status}"></h2>
-        </div>
-        <div class="cart-grand-total"><span>订单总额</span><strong th:text="|¥${#numbers.formatDecimal(order.totalAmount,1,2,'POINT')}|"></strong></div>
+        </article>
+      </div>
+      <aside class="order-detail-side">
+        <section class="order-info-card">
+          <span>ORDER INFO</span><h2>订单信息</h2>
+          <dl>
+            <div><dt>订单编号</dt><dd th:text="${order.orderNo}"></dd></div>
+            <div><dt>下单时间</dt><dd th:text="${#temporals.format(order.createdAt,fmt)}"></dd></div>
+            <th:block th:if="${order.paidAt != null}">
+              <div><dt>支付方式</dt><dd>教学模拟支付</dd></div>
+              <div><dt>支付凭证</dt><dd th:text="${order.paymentNo}"></dd></div>
+              <div><dt>支付时间</dt><dd th:text="${#temporals.format(order.paidAt,fmt)}"></dd></div>
+            </th:block>
+            <div th:if="${order.shippedAt != null}"><dt>发货时间</dt><dd th:text="${#temporals.format(order.shippedAt,fmt)}"></dd></div>
+            <div th:if="${order.completedAt != null}"><dt>完成时间</dt><dd th:text="${#temporals.format(order.completedAt,fmt)}"></dd></div>
+            <div th:if="${order.cancelledAt != null}"><dt>取消时间</dt><dd th:text="${#temporals.format(order.cancelledAt,fmt)}"></dd></div>
+          </dl>
+        </section>
+        <section class="order-cost-card">
+          <h2>费用汇总</h2>
+          <ul><li><span>商品数量</span><b th:text="|${quantity} 件|"></b></li></ul>
+          <div><span th:text="${order.amountLabel}"></span><strong th:text="|¥${#numbers.formatDecimal(order.totalAmount,1,2,'POINT')}|"></strong></div>
+        </section>
       </aside>
     </section>
   </main>
