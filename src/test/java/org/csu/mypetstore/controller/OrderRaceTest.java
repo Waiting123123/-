@@ -172,4 +172,60 @@ class OrderRaceTest {
         // 故障解除后可正常重试，并释放测试订单占用的库存。
         assertThat(orders.cancel(1, id)).isEqualTo(OrderService.CancelResult.CANCELLED);
     }
+
+    @Test
+    void paymentAndCancellationAreMutuallyExclusive() throws Exception {
+        long id = orders.place(1, snapshot(1), "token", shipping);
+        int version = count("select version from product where id=6");
+        var gate = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var pay = pool.submit(() -> {
+                gate.await(5, TimeUnit.SECONDS);
+                return orders.pay(1, id, OrderService.Simulation.SUCCESS);
+            });
+            var cancel = pool.submit(() -> {
+                gate.await(5, TimeUnit.SECONDS);
+                return orders.cancel(1, id);
+            });
+            var payment = pay.get(15, TimeUnit.SECONDS);
+            var cancellation = cancel.get(15, TimeUnit.SECONDS);
+            var order = orders.receipt(1, id).order();
+            if (payment == OrderService.PaymentResult.PAID) {
+                assertThat(cancellation).isEqualTo(OrderService.CancelResult.NOT_PENDING);
+                assertThat(order.getStatus()).isEqualTo("PAID");
+                assertThat(order.getPaymentNo()).isNotBlank();
+                assertThat(order.getPaidAt()).isNotNull();
+                assertThat(order.getCancelledAt()).isNull();
+                assertThat(count("select stock from product where id=6")).isZero();
+                assertThat(count("select version from product where id=6")).isEqualTo(version);
+            } else {
+                assertThat(payment).isEqualTo(OrderService.PaymentResult.NOT_PENDING);
+                assertThat(cancellation).isEqualTo(OrderService.CancelResult.CANCELLED);
+                assertThat(order.getStatus()).isEqualTo("CANCELLED");
+                assertThat(order.getPaymentNo()).isNull();
+                assertThat(order.getPaidAt()).isNull();
+                assertThat(order.getCancelledAt()).isNotNull();
+                assertThat(count("select stock from product where id=6")).isOne();
+                assertThat(count("select version from product where id=6")).isEqualTo(version + 1);
+            }
+        }
+    }
+
+    @Test
+    void simultaneousPaymentsOnlySucceedOnce() throws Exception {
+        long id = orders.place(1, snapshot(1), "token", shipping);
+        var gate = new CyclicBarrier(2);
+        Callable<OrderService.PaymentResult> pay = () -> {
+            gate.await(5, TimeUnit.SECONDS);
+            return orders.pay(1, id, OrderService.Simulation.SUCCESS);
+        };
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(pay);
+            var second = pool.submit(pay);
+            assertThat(java.util.List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(OrderService.PaymentResult.PAID, OrderService.PaymentResult.ALREADY_PAID);
+        }
+        assertThat(orders.receipt(1, id).order().getPaymentNo()).isNotBlank();
+        assertThat(count("select stock from product where id=6")).isZero();
+    }
 }

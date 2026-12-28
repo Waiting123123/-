@@ -61,9 +61,9 @@ class OrderPageTest {
             assertThat(render("/orders?status=" + states[i] + "&orderNo=" + no, 200)).contains("查看详情");
             var html = render("/orders/" + o.getId(), 200);
             assertThat(html).contains(labels[i], events[i], o.getReceiverAddress(), "¥" + o.getTotalAmount())
-                    .doesNotContain("去支付", "物流追踪");
-            if (i == 0) assertThat(html).contains("取消订单", "释放库存");
-            else assertThat(html).doesNotContain("取消订单");
+                    .doesNotContain("物流追踪");
+            if (i == 0) assertThat(html).contains("取消订单", "释放库存", "去付款");
+            else assertThat(html).doesNotContain("取消订单", "去付款");
             if (o.getPaidAt() != null) assertThat(html).contains("教学模拟支付", o.getPaymentNo(), "已模拟支付");
             for (var line : receipt.lines()) {
                 assertThat(html).contains(line.getSkuSnapshot(), line.getProductNameSnapshot(), "¥" + line.getLineAmount());

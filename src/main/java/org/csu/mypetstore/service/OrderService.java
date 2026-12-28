@@ -106,13 +106,40 @@ public class OrderService {
         return order.getId();
     }
 
+    // 支付和取消先锁同一行，等待方按最新已提交状态决定能否操作。
+    private SalesOrder lockOrder(long userId, long orderId) {
+        return orders.selectOne(Wrappers.<SalesOrder>lambdaQuery()
+                .eq(SalesOrder::getId, orderId).eq(SalesOrder::getUserId, userId).last("FOR UPDATE"));
+    }
+
+    public enum Simulation { SUCCESS, FAILURE }
+    public enum PaymentResult { PAID, FAILED, ALREADY_PAID, NOT_PENDING, FORBIDDEN }
+
+    @Transactional
+    public PaymentResult pay(long userId, long orderId, Simulation outcome) {
+        var order = lockOrder(userId, orderId);
+        if (order == null) return PaymentResult.FORBIDDEN;
+        if ("PAID".equals(order.getStatus())) return PaymentResult.ALREADY_PAID;
+        if (!"PENDING_PAYMENT".equals(order.getStatus())) return PaymentResult.NOT_PENDING;
+        if (outcome != Simulation.SUCCESS) return PaymentResult.FAILED;
+
+        String voucher = "MOCK" + UUID.randomUUID().toString().replace("-", "");
+        int changed = orders.update(null, Wrappers.<SalesOrder>lambdaUpdate()
+                .eq(SalesOrder::getId, orderId).eq(SalesOrder::getUserId, userId)
+                .eq(SalesOrder::getStatus, "PENDING_PAYMENT")
+                .set(SalesOrder::getStatus, "PAID")
+                .set(SalesOrder::getPaymentMethod, "MOCK")
+                .set(SalesOrder::getPaymentNo, voucher)
+                .setSql("paid_at = CURRENT_TIMESTAMP"));
+        if (changed != 1) throw new IllegalStateException("支付状态更新失败");
+        return PaymentResult.PAID;
+    }
+
     public enum CancelResult { CANCELLED, ALREADY_CANCELLED, NOT_PENDING, FORBIDDEN }
 
     @Transactional
     public CancelResult cancel(long userId, long orderId) {
-        // 先锁本人订单，后到的请求等待并重新读取已提交的状态。
-        var order = orders.selectOne(Wrappers.<SalesOrder>lambdaQuery()
-                .eq(SalesOrder::getId, orderId).eq(SalesOrder::getUserId, userId).last("FOR UPDATE"));
+        var order = lockOrder(userId, orderId);
         if (order == null) return CancelResult.FORBIDDEN;
         if ("CANCELLED".equals(order.getStatus())) return CancelResult.ALREADY_CANCELLED;
         if (!"PENDING_PAYMENT".equals(order.getStatus())) return CancelResult.NOT_PENDING;

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyPetStore | 教学模拟支付</title>
+  <link rel="stylesheet" th:href="@{/css/jpetstore.css}">
+</head>
+<body class="order-detail-page">
+<div class="mpa-shell order-detail-shell">
+  <header th:replace="~{Cart :: header}"></header>
+  <main class="order-detail-main">
+    <nav class="order-detail-breadcrumb">
+      <a th:href="@{/orders}">我的订单</a><span>›</span>
+      <a th:href="@{/orders/{id}(id=${order.id})}">订单详情</a><span>›</span><b>模拟支付</b>
+    </nav>
+    <section class="order-state-banner">
+      <div><span>MOCK PAYMENT</span><h1>教学模拟支付</h1><p>教学模拟支付，不涉及真实资金</p></div>
+      <strong class="order-status" data-state="PENDING_PAYMENT">待支付</strong>
+    </section>
+    <div class="order-detail-layout">
+      <section class="order-info-card">
+        <span>ORDER INFO</span><h2>核对订单</h2>
+        <dl>
+          <div><dt>订单编号</dt><dd th:text="${order.orderNo}"></dd></div>
+          <div><dt>下单时间</dt><dd th:text="${#temporals.format(order.createdAt,'yyyy-MM-dd HH:mm:ss')}"></dd></div>
+          <div><dt>支付方式</dt><dd>教学模拟支付</dd></div>
+        </dl>
+        <p>模拟成功后订单将转为待发货。模拟失败后仍可重试或取消订单。</p>
+        <a class="order-secondary" th:href="@{/orders/{id}(id=${order.id})}">返回订单详情</a>
+      </section>
+      <aside class="order-detail-side">
+        <section class="order-cost-card">
+          <h2>支付金额</h2>
+          <div><span>应付</span><strong th:text="|¥${#numbers.formatDecimal(order.totalAmount,1,2,'POINT')}|"></strong></div>
+        </section>
+        <form class="order-detail-actions" method="post" th:action="@{/orders/{id}/payment(id=${order.id})}">
+          <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+          <button class="order-action-secondary" type="submit" name="outcome" value="FAILURE">模拟支付失败</button>
+          <button class="order-action-primary" type="submit" name="outcome" value="SUCCESS">模拟支付成功</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

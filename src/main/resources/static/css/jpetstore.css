@@ -4749,3 +4749,6 @@ button.cart-checkout { border: 0; width: 100%; cursor: pointer; }
   .order-card header div { flex-wrap: wrap; }
   .order-progress small { white-space: normal; }
 }
+
+.order-detail-actions button { width: 100%; cursor: pointer; }
+.order-card > footer > div { flex-wrap: wrap; }

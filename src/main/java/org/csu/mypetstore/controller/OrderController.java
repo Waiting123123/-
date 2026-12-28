@@ -88,6 +88,45 @@ public class OrderController {
         return "ListOrders";
     }
 
+    @GetMapping("/{id}/payment")
+    public String payment(@PathVariable long id, @SessionAttribute("customerId") long userId,
+                          HttpServletResponse response, Model model, RedirectAttributes flash) {
+        var receipt = orders.receipt(userId, id);
+        if (receipt == null) return error(response, model, 403, "无权查看该订单");
+        if (!"PENDING_PAYMENT".equals(receipt.order().getStatus())) {
+            flash.addFlashAttribute("notice", "只有待支付订单可以模拟支付。");
+            return "redirect:/orders/" + id;
+        }
+        model.addAttribute("order", receipt.order());
+        return "Payment";
+    }
+
+    @PostMapping("/{id}/payment")
+    public String simulate(@PathVariable long id, @SessionAttribute("customerId") long userId,
+                           @RequestParam(defaultValue = "") String outcome,
+                           HttpServletResponse response, Model model, RedirectAttributes flash) {
+        OrderService.Simulation choice;
+        try {
+            choice = OrderService.Simulation.valueOf(outcome);
+        } catch (IllegalArgumentException ex) {
+            return error(response, model, 400, "请选择模拟支付成功或失败");
+        }
+        try {
+            switch (orders.pay(userId, id, choice)) {
+                case FORBIDDEN -> { return error(response, model, 403, "无权操作该订单"); }
+                case PAID -> flash.addFlashAttribute("notice", "教学模拟支付成功，订单待发货。");
+                case FAILED -> flash.addFlashAttribute("notice", "模拟支付失败，订单仍待支付，可重试或取消。");
+                case ALREADY_PAID -> flash.addFlashAttribute("notice", "该订单已模拟支付，无需重复操作。");
+                case NOT_PENDING -> flash.addFlashAttribute("notice", "当前订单状态不允许支付。");
+            }
+            return "redirect:/orders/" + id;
+        } catch (org.springframework.dao.DataAccessException | org.springframework.transaction.TransactionException
+                 | IllegalStateException ex) {
+            org.slf4j.LoggerFactory.getLogger(OrderController.class).error("模拟支付异常，订单 ID {}", id, ex);
+            return error(response, model, 500, "模拟支付异常，请返回订单列表核对状态后重试。");
+        }
+    }
+
     @PostMapping("/{id}/cancel")
     public String cancel(@PathVariable String id, @SessionAttribute("customerId") long userId,
                          HttpServletResponse response, Model model, RedirectAttributes flash) {
