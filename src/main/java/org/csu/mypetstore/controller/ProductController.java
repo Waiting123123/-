@@ -81,9 +81,9 @@ public class ProductController {
         } catch (CatalogService.CategoryUnavailable ex) {
             response.setStatus(404);
             model.addAttribute("problem", "分类不可用");
-        } catch (IllegalArgumentException ex) {
+        } catch (CatalogService.InvalidQuery ex) {
             response.setStatus(400);
-            model.addAttribute("problem", "查询参数错误，请检查分类、搜索词、排序或分页设置。");
+            model.addAttribute("problem", ex.getMessage());
         } catch (DataAccessException ex) {
             response.setStatus(500);
             model.addAttribute("problem", "商品加载失败，请稍后重试。");

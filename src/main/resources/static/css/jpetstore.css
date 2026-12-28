@@ -4753,3 +4753,16 @@ button.cart-checkout { border: 0; width: 100%; cursor: pointer; }
 .order-detail-actions form:only-child { grid-column: 1 / -1; }
 .order-detail-actions button { width: 100%; cursor: pointer; }
 .order-card > footer > div { flex-wrap: wrap; }
+
+.site-error { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); }
+.error-card { width: min(92vw, 510px); padding: clamp(24px, 5vw, 44px); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+.error-brand, .error-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--brand); font-weight: 700; }
+.error-brand { font-size: 21px; gap: 10px; }
+.error-brand img { width: 42px; height: 42px; object-fit: contain; }
+.error-code { margin-top: 28px; color: var(--brand); font: 800 54px/1.1 "Sora", sans-serif; }
+.error-card h1 { margin: 10px 0; font-size: 26px; color: var(--text); }
+.error-card p { color: var(--text-soft); line-height: 1.75; }
+.error-links { margin-top: 24px; font-size: 15px; }
+.error-home { padding: 12px 18px; background: var(--brand); color: white; border-radius: var(--radius-sm); }
+.error-home:hover { background: var(--brand-hover); color: white; }

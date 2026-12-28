@@ -105,7 +105,17 @@ class CategoryPageIntegrationTest {
                 .anyMatch(p -> p.getStock() == 0);
         for (String invalid : new String[]{"sort=SALES", "productType=BAD", "page=2147483648",
                 "page=1.5", "pageSize=0", "pageSize=51", "categoryId=x", "keyword=" + "a".repeat(121)}) {
-            mvc.perform(get("/category?" + invalid)).andExpect(status().isBadRequest());
+            var page = mvc.perform(get("/category?" + invalid)).andExpect(status().isBadRequest())
+                    .andReturn().getResponse().getContentAsString();
+            String field = switch (invalid.split("=")[0]) {
+                case "sort" -> "排序方式";
+                case "productType" -> "商品类型";
+                case "page" -> "页码";
+                case "pageSize" -> "每页条数";
+                case "categoryId" -> "分类编号";
+                default -> "搜索关键词";
+            };
+            assertThat(page).contains(field, "返回全部商品").doesNotContain("Whitelabel", "Exception");
         }
         mvc.perform(get("/category?categoryId=999999")).andExpect(status().isNotFound());
     }

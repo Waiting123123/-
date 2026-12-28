@@ -22,6 +22,18 @@ public class CatalogService {
 
     public static class CategoryUnavailable extends RuntimeException {}
 
+    public static class InvalidQuery extends IllegalArgumentException {
+        private InvalidQuery(String message) { super(message); }
+    }
+
+    private static <T> T parse(String value, java.util.function.Function<String, T> parser, String hint) {
+        try {
+            return parser.apply(value);
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidQuery(hint);
+        }
+    }
+
     private final HomeService homeService;
     private final ProductMapper products;
 
@@ -32,16 +44,17 @@ public class CatalogService {
 
     @Transactional(readOnly = true)
     public Result search(Map<String, String> params) {
-        int page = Math.max(1, Integer.parseInt(params.getOrDefault("page", "1")));
-        int size = Integer.parseInt(params.getOrDefault("pageSize", "6"));
-        Sort sort = Sort.valueOf(params.getOrDefault("sort", "DEFAULT"));
-        ProductType type = ProductType.valueOf(params.getOrDefault("productType", "ALL"));
+        int page = Math.max(1, parse(params.getOrDefault("page", "1"), Integer::parseInt, "页码须为有效整数"));
+        String sizeHint = "每页条数须为 1 至 50 之间的整数";
+        int size = parse(params.getOrDefault("pageSize", "6"), Integer::parseInt, sizeHint);
+        Sort sort = parse(params.getOrDefault("sort", "DEFAULT"), Sort::valueOf, "请选择有效的排序方式");
+        ProductType type = parse(params.getOrDefault("productType", "ALL"), ProductType::valueOf, "请选择有效的商品类型");
         String keyword = params.getOrDefault("keyword", "").strip();
-        Long id = params.containsKey("categoryId") ? Long.valueOf(params.get("categoryId")) : null;
-        if (size < 1 || size > 50 || keyword.codePointCount(0, keyword.length()) > 120
-                || (id != null && id <= 0)) {
-            throw new IllegalArgumentException();
-        }
+        String idHint = "分类编号须为有效正整数";
+        Long id = params.containsKey("categoryId") ? parse(params.get("categoryId"), Long::valueOf, idHint) : null;
+        if (size < 1 || size > 50) throw new InvalidQuery(sizeHint);
+        if (keyword.codePointCount(0, keyword.length()) > 120) throw new InvalidQuery("搜索关键词不能超过 120 个字符");
+        if (id != null && id <= 0) throw new InvalidQuery(idHint);
 
         var categories = homeService.findCategoryNavigation();
         CategoryNavigation selected = null;

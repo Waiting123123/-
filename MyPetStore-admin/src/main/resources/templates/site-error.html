@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${code} · ${heading} · MyPetStore 管理后台|"></title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="login site-error">
+<main class="panel">
+  <div class="brand"><span>🐾</span> MyPetStore 管理后台</div>
+  <div class="error-code" th:text="${code}"></div>
+  <h1 th:text="${heading}"></h1>
+  <p th:text="${hint}"></p>
+  <div class="error-links">
+    <a class="primary" th:href="@{/main}">返回控制台</a>
+    <a th:href="@{/login}">管理员登录</a>
+  </div>
+</main>
+</body>
+</html>

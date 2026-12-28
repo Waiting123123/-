@@ -11,6 +11,10 @@ button { cursor: pointer; color: white; background: #1664b6; border: none; }
 button:hover { background: #124d8b; }
 .login { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg,#152f50,#206995); }
 .login main { width: min(410px,92vw); padding: 38px; box-shadow: 0 18px 50px #1028414d; }
+.site-error main { width: min(480px,92vw); }
+.error-code { margin-top: 24px; color: #1664b6; font: 750 48px/1.1 system-ui, sans-serif; }
+.site-error h1 { margin-top: 10px; }
+.error-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 24px; }
 .login form, label { display: grid; gap: 8px; }
 .login form { margin-top: 24px; gap: 18px; }
 input { width: 100%; border: 1px solid #bbcbd9; }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${code} · ${heading} · MyPetStore|"></title>
+  <link rel="stylesheet" th:href="@{/css/jpetstore.css}">
+</head>
+<body class="site-error">
+<main class="error-card">
+  <a class="error-brand" th:href="@{/main}"><img th:src="@{/images/logo.png}" alt="">MyPetStore</a>
+  <div class="error-code" th:text="${code}"></div>
+  <h1 th:text="${heading}"></h1>
+  <p th:text="${hint}"></p>
+  <div class="error-links">
+    <a class="error-home" th:href="@{/main}">返回商城首页</a>
+    <a th:href="@{/category}">浏览全部商品</a>
+  </div>
+</main>
+</body>
+</html>

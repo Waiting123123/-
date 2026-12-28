@@ -127,3 +127,9 @@ HomePageTest 使用 MockMvc 验证正常、空数据和数据库异常三种渲�
 POST /orders/{id}/confirm-receipt 使用登录会话中的用户 ID 和 CSRF 令牌。事务锁定本人订单，只有 SHIPPED 且完成时间为空时才能更新为 COMPLETED 并记录数据库时间。重复请求保留首次完成时间。
 
 在独立教学库执行 OrderPageTest、ConfirmReceiptTest、PaymentTest、OrderCancelTest 和 OrderRaceTest，共 19 项通过。另通过两个用户会话同时确认同一笔经模拟支付、后台发货的订单。MySQL 观察到两个事务等待同一行，释放锁后仅一次成功。两秒后重试，首次完成时间未变。前后台均能按已完成查到该订单，详情完成时间一致，发货时间、支付信息、订单金额及商品库存和版本保持不变。
+
+## 前后台错误页面验收
+
+两端分别由 SiteErrorController 和 site-error.html 处理容器错误分派，保留业务页已有的表单校验、空状态、登录跳转和版本冲突提示。错误页不查询数据库，不输出异常详情或原始请求参数。用户端可返回首页或商品列表，管理端可返回控制台或登录页。
+
+在两个工程目录分别执行 `.\mvnw.cmd "-Dtest=ErrorPageTest" test` 和 `.\mvnw.cmd "-Dtest=AdminErrorPageTest" test`。测试在随机端口使用真实 HTTP 请求，覆盖参数错误、表单令牌缺失、资源不存在和服务异常。500 通过测试替身抛出异常验证，不提供线上故障入口。另已通过 Chrome 检查商城 `/product?id=abc` 的 400 页面和后台直接访问 `/error` 的 404 页面。
