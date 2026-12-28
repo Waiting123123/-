@@ -1,0 +1,5 @@
+/config/application*.yaml
+/config/application*.yml
+/config/application*.properties
+/src/main/resources/application-dev.*
+.env

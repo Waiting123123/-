@@ -2,6 +2,11 @@
 
 《软件开发架构平台》课程实验项目。每轮功能变更通过 Git 提交保留版本，便于查看开发过程。
 
+## 工程入口
+
+- 仓库根目录是用户端，端口 8080。
+- [MyPetStore-admin](MyPetStore-admin/README.md) 是独立 Maven 工程，端口 8081，拥有自己的启动类和会话配置。两端直接访问同一 MyPetStore 数据库。
+
 ## 当前功能
 
 - Spring Boot 4.1.2、Spring MVC、Thymeleaf、MyBatis-Plus 3.5.18 和 MySQL 驱动集成。
@@ -15,7 +20,7 @@
 
 ## 用户端登录与退出
 
-在 [登录页](http://localhost:8080/login) 使用教学账号 alice 或 bob，密码见教学 SQL 的账号说明。仅启用的 CUSTOMER 可登录。成功后更换会话并返回站内浏览页。首页、列表和详情显示当前账号的显示名，可通过退出按钮结束会话。游客仍可浏览商品。游客访问购物车时先登录，订单功能待开发。
+在 [登录页](http://localhost:8080/login) 使用教学账号 alice 或 bob，密码见教学 SQL 的账号说明。仅启用的 CUSTOMER 可登录。成功后更换会话并返回站内浏览页。首页、列表和详情显示当前账号的显示名，可通过退出按钮结束会话。游客仍可浏览商品。游客访问购物车或订单时先登录。
 
 用户端使用 PETSTORE_USER_SESSION，登录和退出均要求 POST 和会话 CSRF 令牌。LoginIntegrationTest 通过 MockMvc 与本机只读教学库验证账号限制、导航、会话更新和退出。测试依赖原有教学账号及其初始密码。
 

@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: MyPetStore-admin
+  profiles:
+    default: dev
+  sql:
+    init:
+      mode: never
+
+server:
+  port: 8081
+  servlet:
+    session:
+      tracking-modes: cookie
+      cookie:
+        name: PETSTORE_ADMIN_SESSION
+        http-only: true
+        same-site: lax
