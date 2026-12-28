@@ -7,6 +7,7 @@ import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -85,6 +86,31 @@ public class OrderController {
         model.addAttribute("page", page);
         model.addAttribute("size", size);
         return "ListOrders";
+    }
+
+    @PostMapping("/{id}/cancel")
+    public String cancel(@PathVariable String id, @SessionAttribute("customerId") long userId,
+                         HttpServletResponse response, Model model, RedirectAttributes flash) {
+        long key;
+        try {
+            key = Long.parseLong(id);
+        } catch (NumberFormatException ex) {
+            return error(response, model, 400, "订单编号格式错误");
+        }
+        try {
+            var result = orders.cancel(userId, key);
+            switch (result) {
+                case FORBIDDEN -> { return error(response, model, 403, "无权操作该订单"); }
+                case CANCELLED -> flash.addFlashAttribute("notice", "订单已取消，库存已释放。");
+                case ALREADY_CANCELLED -> flash.addFlashAttribute("notice", "该订单已取消，无需重复操作。");
+                case NOT_PENDING -> flash.addFlashAttribute("notice", "只有待支付订单可以取消。");
+            }
+            return "redirect:/orders/" + key;
+        } catch (org.springframework.dao.DataAccessException | org.springframework.transaction.TransactionException
+                 | IllegalStateException ex) {
+            org.slf4j.LoggerFactory.getLogger(OrderController.class).error("取消订单失败，订单 ID {}", key, ex);
+            return error(response, model, 500, "取消订单失败，请返回订单列表核对状态后重试。");
+        }
     }
 
     @GetMapping("/{id}")

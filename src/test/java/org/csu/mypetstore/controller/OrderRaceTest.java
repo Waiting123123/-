@@ -120,4 +120,56 @@ class OrderRaceTest {
         assertThat(count("select stock from product where id=6")).isOne();
         assertThat(snapshot(1)).isEqualTo(initial);
     }
+
+    @Test
+    void simultaneousCancellationRestoresEachProductOnce() throws Exception {
+        carts.add(1, 4, 2);
+        long id = orders.place(1, snapshot(1), "token", shipping);
+        db.update("update product set status='DRAFT',version=version+1 where id=6");
+        try {
+            int stock = count("select stock from product where id=4");
+            int version = count("select version from product where id=4");
+            int draftVersion = count("select version from product where id=6");
+            var gate = new CyclicBarrier(2);
+            Callable<OrderService.CancelResult> cancel = () -> {
+                gate.await(5, TimeUnit.SECONDS);
+                return orders.cancel(1, id);
+            };
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var first = pool.submit(cancel);
+                var second = pool.submit(cancel);
+                assertThat(java.util.List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                        .containsExactlyInAnyOrder(OrderService.CancelResult.CANCELLED,
+                                OrderService.CancelResult.ALREADY_CANCELLED);
+            }
+            assertThat(count("select stock from product where id=4")).isEqualTo(stock + 2);
+            assertThat(count("select version from product where id=4")).isEqualTo(version + 1);
+            assertThat(count("select stock from product where id=6 and status='DRAFT'")).isOne();
+            assertThat(count("select version from product where id=6")).isEqualTo(draftVersion + 1);
+            assertThat(carts.count(1)).isZero();
+        } finally {
+            db.update("update product set status='ON_SALE' where id=6");
+        }
+    }
+
+    @Test
+    void cancellationFailureRollsBackFirstRestorationAndOrder() {
+        carts.add(1, 4, 2);
+        long id = orders.place(1, snapshot(1), "token", shipping);
+        String query = "select id,stock,version from product where id in (4,6) order by id";
+        var before = db.queryForList(query);
+        db.execute("CREATE TRIGGER fail_restore BEFORE UPDATE ON product FOR EACH ROW "
+                + "BEGIN IF OLD.id=6 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='restore failed'; END IF; END");
+        try {
+            assertThatThrownBy(() -> orders.cancel(1, id)).hasStackTraceContaining("restore failed");
+        } finally {
+            db.execute("DROP TRIGGER fail_restore");
+        }
+        var order = orders.receipt(1, id).order();
+        assertThat(order.getStatus()).isEqualTo("PENDING_PAYMENT");
+        assertThat(order.getCancelledAt()).isNull();
+        assertThat(db.queryForList(query)).isEqualTo(before);
+        // 故障解除后可正常重试，并释放测试订单占用的库存。
+        assertThat(orders.cancel(1, id)).isEqualTo(OrderService.CancelResult.CANCELLED);
+    }
 }

@@ -106,6 +106,36 @@ public class OrderService {
         return order.getId();
     }
 
+    public enum CancelResult { CANCELLED, ALREADY_CANCELLED, NOT_PENDING, FORBIDDEN }
+
+    @Transactional
+    public CancelResult cancel(long userId, long orderId) {
+        // 先锁本人订单，后到的请求等待并重新读取已提交的状态。
+        var order = orders.selectOne(Wrappers.<SalesOrder>lambdaQuery()
+                .eq(SalesOrder::getId, orderId).eq(SalesOrder::getUserId, userId).last("FOR UPDATE"));
+        if (order == null) return CancelResult.FORBIDDEN;
+        if ("CANCELLED".equals(order.getStatus())) return CancelResult.ALREADY_CANCELLED;
+        if (!"PENDING_PAYMENT".equals(order.getStatus())) return CancelResult.NOT_PENDING;
+
+        var lines = details.selectList(Wrappers.<SalesOrderItem>lambdaQuery()
+                .eq(SalesOrderItem::getOrderId, orderId).orderByAsc(SalesOrderItem::getProductId));
+        if (lines.isEmpty()) throw new IllegalStateException("订单缺少明细");
+        int changed = orders.update(null, Wrappers.<SalesOrder>lambdaUpdate()
+                .eq(SalesOrder::getId, orderId).eq(SalesOrder::getUserId, userId)
+                .eq(SalesOrder::getStatus, "PENDING_PAYMENT")
+                .set(SalesOrder::getStatus, "CANCELLED").setSql("cancelled_at = CURRENT_TIMESTAMP"));
+        if (changed != 1) throw new IllegalStateException("订单取消状态更新失败");
+
+        // 与下单保持相同商品锁顺序，增量恢复，不改动商品上下架状态。
+        for (var line : lines) {
+            int restored = products.update(null, Wrappers.<Product>lambdaUpdate()
+                    .eq(Product::getId, line.getProductId())
+                    .setSql("stock = stock + {0}, version = version + 1", line.getQuantity()));
+            if (restored != 1) throw new IllegalStateException("订单库存恢复失败");
+        }
+        return CancelResult.CANCELLED;
+    }
+
     public record Page(List<Receipt> rows, Map<String, Long> counts, long total, long pages) {}
 
     @Transactional(readOnly = true)

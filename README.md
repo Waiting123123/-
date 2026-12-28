@@ -51,11 +51,13 @@
 
 [购物车](http://localhost:8080/cart) 读取当前账号的 cart_item。重复加购累加数量，每种最多 99 件且不超过库存，每车最多 20 种。修改后点击“更新数量”保存。改量和移除会核对条目归属与版本，旧页面提交后需核对最新数量。购物车不扣库存，退出后仍保留。下架、售罄和库存不足的条目计入导航数量，不计入有效商品金额。整车可用时点击“去结算”。
 
-[结算确认](http://localhost:8080/checkout) 沿用购物车布局。填写收货人、联系电话、详细地址后点击“核对结算信息”。服务端重新读取整车并比对会话中最近一次确认的条目、数量、版本和价格。可在另一个标签页改量后回到旧页核对，预期提示重新确认。失效商品需先返回购物车处理。“仅核对结算信息”不写库。“提交订单”重新检查全车和收货信息，在一个事务内写入待支付订单和成交快照、扣库存并递增版本、清理本次条目。成功跳转 /orders/{id}，只允许本人查看。暂未实现取消与支付操作。
+[结算确认](http://localhost:8080/checkout) 沿用购物车布局。填写收货人、联系电话、详细地址后点击“核对结算信息”。服务端重新读取整车并比对会话中最近一次确认的条目、数量、版本和价格。可在另一个标签页改量后回到旧页核对，预期提示重新确认。失效商品需先返回购物车处理。“仅核对结算信息”不写库。“提交订单”重新检查全车和收货信息，在一个事务内写入待支付订单和成交快照、扣库存并递增版本、清理本次条目。成功跳转 /orders/{id}，只允许本人查看。暂未实现支付操作。
 
-[我的订单](http://localhost:8080/orders) 只查询本人的订单，按创建时间、ID 倒序。status 支持 ALL、PENDING_PAYMENT、PAID、SHIPPED、COMPLETED、CANCELLED，orderNo 按完整订单号查询，page 默认 1，pageSize 默认 10（1 至 50）。详情展示成交快照与已有的模拟支付或状态时间，非本人及不存在的订单统一返回 403。使用 ./mvnw.cmd "-Dtest=OrderPageTest,CartIntegrationTest,LoginIntegrationTest" test 验证教学数据、下单跳转与访问隔离。
+在订单列表或详情页点击待支付订单的“取消订单”，确认后通过 POST /orders/{id}/cancel 提交。服务端锁定本人订单并检查状态，记录取消时间，按商品 ID 升序恢复全部库存、递增版本，不改变上下架状态，不回填购物车。重复取消只提示已处理。
 
-下单验证使用 CartIntegrationTest（事务回滚）。OrderRaceTest 会实际提交并修改测试数据，只能在独立副本运行。将课程 02-schema-with-demo.sql 中创建和选择数据库的两处 MyPetStore 改为全新库名 mp_order_test_ 加小写字母数字后缀后导入。设置 SPRING_DATASOURCE_URL 指向该副本，ORDER_RACE_TEST=true，运行 ./mvnw.cmd "-Dtest=OrderRaceTest" test。需要测试库触发器权限。测试覆盖同车并发、最后一件库存竞争、旧确认拒绝和清车故障回滚。
+[我的订单](http://localhost:8080/orders) 只查询本人的订单，按创建时间、ID 倒序。status 支持 ALL、PENDING_PAYMENT、PAID、SHIPPED、COMPLETED、CANCELLED，orderNo 按完整订单号查询，page 默认 1，pageSize 默认 10（1 至 50）。详情展示成交快照与已有的模拟支付或状态时间，非本人及不存在的订单统一返回 403。使用 ./mvnw.cmd "-Dtest=OrderPageTest,OrderCancelTest,CartIntegrationTest,LoginIntegrationTest" test 验证教学数据、下单跳转与访问隔离。
+
+下单验证使用 CartIntegrationTest（事务回滚）。OrderRaceTest 会实际提交并修改测试数据，只能在独立副本运行。将课程 02-schema-with-demo.sql 中创建和选择数据库的两处 MyPetStore 改为全新库名 mp_order_test_ 加小写字母数字后缀后导入。设置 SPRING_DATASOURCE_URL 指向该副本，ORDER_RACE_TEST=true，运行 ./mvnw.cmd "-Dtest=OrderRaceTest" test。需要测试库触发器权限。测试覆盖同车并发、最后一件库存竞争、旧确认拒绝、清车故障回滚、重复并发取消、下架商品恢复及取消中途故障回滚与重试。
 
 在已配置 dev 教学库的环境运行 `./mvnw.cmd "-Dtest=CartIntegrationTest" test`。测试按事务回滚，依赖原有教学商品和账号。
 

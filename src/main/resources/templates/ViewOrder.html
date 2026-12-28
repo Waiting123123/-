@@ -11,6 +11,7 @@
   <header th:replace="~{Cart :: header}"></header>
   <main class="order-detail-main" th:with="fmt='yyyy-MM-dd HH:mm:ss'">
     <nav class="order-detail-breadcrumb"><a th:href="@{/orders}">我的订单</a><span>›</span><b>订单详情</b></nav>
+    <p role="status" th:if="${notice}" th:text="${notice}"></p>
     <section class="order-state-banner">
       <div><span>ORDER DETAILS</span><h1 th:text="${states[order.status]}"></h1><p th:text="|订单号 ${order.orderNo}|"></p></div>
       <strong class="order-status" th:attr="data-state=${order.status}" th:text="|共 ${quantity} 件|"></strong>
@@ -63,6 +64,7 @@
           <ul><li><span>商品数量</span><b th:text="|${quantity} 件|"></b></li></ul>
           <div><span th:text="${order.amountLabel}"></span><strong th:text="|¥${#numbers.formatDecimal(order.totalAmount,1,2,'POINT')}|"></strong></div>
         </section>
+        <form th:replace="~{orderCancel :: cancel(${order})}"></form>
       </aside>
     </section>
   </main>

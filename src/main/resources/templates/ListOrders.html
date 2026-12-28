@@ -55,7 +55,10 @@
               </div>
               <div class="order-card__price"><small th:text="${o.amountLabel}"></small><strong th:text="|¥${#numbers.formatDecimal(o.totalAmount,1,2,'POINT')}|"></strong></div>
             </div>
-            <footer><p th:text="|共 ${row.lines.size()} 种商品|"></p><div><a class="order-primary" th:href="${url}">查看详情</a></div></footer>
+            <footer><p th:text="|共 ${row.lines.size()} 种商品|"></p><div>
+              <form th:replace="~{orderCancel :: cancel(${o})}"></form>
+              <a class="order-primary" th:href="${url}">查看详情</a>
+            </div></footer>
           </article>
           <div class="orders-empty" th:if="${result.rows.isEmpty()}">
             <span>♡</span><h2 th:text="${result.total > 0 ? '已超过最后一页' : '暂时没有相关订单'}"></h2>

@@ -1,0 +1,7 @@
+<form xmlns:th="http://www.thymeleaf.org" th:fragment="cancel(item)"
+      th:if="${item.status == 'PENDING_PAYMENT'}" method="post"
+      th:action="@{/orders/{id}/cancel(id=${item.id})}"
+      onsubmit="return confirm('取消后将关闭订单并释放库存，商品不会自动放回购物车。确定取消吗？')">
+  <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+  <button type="submit" class="order-secondary">取消订单</button>
+</form>
