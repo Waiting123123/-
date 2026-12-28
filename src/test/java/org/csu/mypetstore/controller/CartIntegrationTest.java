@@ -132,4 +132,71 @@ class CartIntegrationTest {
         assertThatThrownBy(() -> carts.add(1, 12, 1)).hasMessageContaining("下架");
         assertThat(carts.count(1)).isEqualTo(99);
     }
+    private String checkout() throws Exception {
+        var result = mvc.perform(get("/checkout").session(session)).andExpect(status().isOk()).andReturn();
+        assertThat(result.getResponse().getContentAsString()).contains("犬用出行套装", "¥49.90");
+        return (String) result.getModelAndView().getModel().get("confirmation");
+    }
+
+    private org.springframework.test.web.servlet.ResultActions verify(String token, String address) throws Exception {
+        return mvc.perform(post("/checkout").session(session).param("_csrf", "test")
+                .param("confirmation", token).param("recipient", " 张三 ").param("phone", "0731-12345678")
+                .param("address", address).param("total", "0.01").param("userId", "2"));
+    }
+
+    @Test
+    void checkoutValidatesShippingAndUsesDatabaseTotal() throws Exception {
+        emptyForTest();
+        carts.add(1, 4, 2);
+        carts.add(1, 16, 1);
+        var before = carts.read(1);
+        int stock = products.selectById(4L).getStock();
+        for (String address : new String[]{"  ", "路".repeat(256)}) {
+            verify(checkout(), address).andExpect(model().attributeExists("warning"))
+                    .andExpect(model().attributeDoesNotExist("verified"));
+        }
+        var html = verify(checkout(), " 长沙市岳麓区 ").andExpect(model().attribute("verified", true))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("¥99.80", "¥" + before.total(), "张三", "长沙市岳麓区").doesNotContain("¥0.01");
+        assertThat(carts.count(1)).isEqualTo(3);
+        assertThat(products.selectById(4L).getStock()).isEqualTo(stock);
+    }
+
+    @Test
+    void rejectsChangedPriceVersionAndExpiredConfirmation() throws Exception {
+        emptyForTest();
+        carts.add(1, 4, 1);
+        String old = checkout();
+        checkout();
+        verify(old, "长沙").andExpect(model().attributeExists("warning"));
+        String token = checkout();
+        var item = carts.read(1).lines().getFirst().item();
+        carts.update(1, item.getId(), item.getVersion(), 1);
+        verify(token, "长沙").andExpect(model().attributeExists("warning"));
+        token = checkout();
+        Product patch = new Product();
+        patch.setId(4L);
+        patch.setPrice(new java.math.BigDecimal("50.10"));
+        products.updateById(patch);
+        var html = verify(token, "长沙").andExpect(model().attributeDoesNotExist("verified"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("重新确认", "¥50.10", "长沙");
+    }
+
+    @Test
+    void blocksEmptyInvalidGuestAndUnprotectedCheckout() throws Exception {
+        mvc.perform(get("/checkout")).andExpect(redirectedUrl("/login?returnTo=/cart"));
+        mvc.perform(post("/checkout").session(session)).andExpect(status().isForbidden());
+        emptyForTest();
+        mvc.perform(get("/checkout").session(session)).andExpect(redirectedUrl("/cart"));
+        carts.add(1, 4, 1);
+        String token = checkout();
+        Product patch = new Product();
+        patch.setId(4L);
+        patch.setStock(0);
+        products.updateById(patch);
+        verify(token, "长沙").andExpect(redirectedUrl("/cart"));
+        mvc.perform(get("/checkout").session(session)).andExpect(redirectedUrl("/cart"));
+        assertThat(carts.count(1)).isEqualTo(1);
+    }
 }

@@ -8,7 +8,7 @@
 </head>
 <body class="cart-page">
   <div class="mpa-shell cart-shell">
-    <header class="site-header home-header cart-header">
+    <header th:fragment="header" class="site-header home-header cart-header">
       <div class="site-header__top">
         <a class="brand" href="/main" th:href="@{/main}">
           <span class="brand__badge"><img src="/images/logo.png" th:src="@{/images/logo.png}" alt="MyPetStore Logo" /></span>
@@ -102,8 +102,11 @@
             </ul>
             <div class="cart-grand-total"><span>应付总额</span><strong th:text="|¥${amount}|"></strong></div>
             <p role="alert" th:if="${cart.hasInvalid}">失效商品未计入金额，请先调整数量或移除。</p>
+            <a class="cart-checkout" th:unless="${cart.hasInvalid}" th:href="@{/checkout}">去结算 <span>→</span></a>
           </aside>
         </section>
       </th:block>
     </main>
->
+  </div>
+</body>
+</html>

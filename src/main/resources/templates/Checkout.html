@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyPetStore | 结算确认</title>
+  <link rel="stylesheet" th:href="@{/css/jpetstore.css}">
+</head>
+<body class="cart-page">
+<div class="mpa-shell cart-shell">
+  <header th:replace="~{Cart :: header}"></header>
+  <main class="cart-main">
+    <section class="cart-intro">
+      <div><span>CHECKOUT</span><h1>结算确认</h1><p>请核对全部商品和收货信息。当前价格和库存未锁定。</p></div>
+      <div class="cart-steps" aria-label="结算步骤">
+        <span><b>01</b>购物车</span><i></i>
+        <span class="is-active" aria-current="step"><b>02</b>确认订单</span><i></i>
+        <span><b>03</b>完成支付</span>
+      </div>
+    </section>
+    <p role="alert" th:if="${warning}" th:text="${warning}"></p>
+    <p role="status" th:if="${verified}">核对通过。尚未创建订单，购物车和库存保持不变。</p>
+    <form class="cart-layout" method="post" th:action="@{/checkout}">
+      <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+      <input type="hidden" name="confirmation" th:value="${confirmation}">
+      <article class="cart-items-panel">
+        <section class="shipping">
+          <h2>收货信息</h2>
+          <label>收货人<input name="recipient" autocomplete="name" required maxlength="50" th:value="${shipping.recipient}"></label>
+          <label>联系电话<input name="phone" type="tel" autocomplete="tel" required maxlength="30" placeholder="例如 0731-88888888" th:value="${shipping.phone}"></label>
+          <label>详细地址<textarea name="address" autocomplete="street-address" required maxlength="255" rows="2" placeholder="省、市、区、街道及门牌号" th:text="${shipping.address}"></textarea></label>
+        </section>
+        <div class="checkout-row checkout-labels"><b>商品明细</b><span>单价</span><span>数量</span><span>小计</span></div>
+        <div class="checkout-row" th:each="line : ${cart.lines}" th:with="p=${line.product}">
+          <div class="cart-product">
+            <div class="cart-product__image"><img th:src="@{${covers[line.item.id]}}" alt=""></div>
+            <div class="cart-product__info"><small th:text="${p.sku}"></small><h2 th:text="${p.name}"></h2></div>
+          </div>
+          <span th:text="|¥${#numbers.formatDecimal(p.price,1,2,'POINT')}|"></span>
+          <span th:text="|× ${line.item.quantity}|"></span>
+          <strong th:text="|¥${#numbers.formatDecimal(line.subtotal,1,2,'POINT')}|"></strong>
+        </div>
+      </article>
+      <aside class="cart-summary" th:with="amount=${#numbers.formatDecimal(cart.total,1,2,'POINT')}">
+        <div class="cart-summary__title"><span>SUMMARY</span><h2>结算明细</h2></div>
+        <ul class="cart-summary-list">
+          <li><span>商品数量</span><strong th:text="|${cart.quantity} 件|"></strong></li>
+          <li><span>商品合计</span><strong th:text="|¥${amount}|"></strong></li>
+        </ul>
+        <div class="cart-grand-total"><span>应付总额</span><strong th:text="|¥${amount}|"></strong></div>
+        <button class="cart-checkout" type="submit">核对结算信息</button>
+        <a class="checkout-back" th:href="@{/cart}">← 返回购物车修改</a>
+      </aside>
+    </form>
+  </main>
+</div>
+</body>
+</html>

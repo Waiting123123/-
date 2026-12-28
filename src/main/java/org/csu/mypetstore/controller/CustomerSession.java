@@ -23,7 +23,7 @@ public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns("/main", "/category", "/product", "/login",
-                "/logout", "/orders", "/orders/**", "/cart", "/cart/**");
+                "/logout", "/checkout", "/orders", "/orders/**", "/cart", "/cart/**");
     }
 
     @Override
@@ -43,9 +43,9 @@ public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
                 request.setAttribute("customerName", name.get());
             }
         }
-        if (request.getAttribute("customerName") == null && path.matches("/(orders|cart)(/.*)?")) {
+        if (request.getAttribute("customerName") == null && path.matches("/(orders|cart|checkout)(/.*)?")) {
             String target = "/login";
-            if (path.startsWith("/cart")) target += "?returnTo=/cart";
+            if (path.startsWith("/cart") || path.equals("/checkout")) target += "?returnTo=/cart";
             response.sendRedirect(request.getContextPath() + target);
             return false;
         }
