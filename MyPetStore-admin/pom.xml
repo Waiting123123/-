@@ -73,6 +73,23 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- 与商城共用图片源，后台打包后可独立校验与预览。 -->
+            <resource>
+                <directory>../src/main/resources/static/images</directory>
+                <targetPath>static/images</targetPath>
+                <includes>
+                    <include>**/*.jpg</include>
+                    <include>**/*.jpeg</include>
+                    <include>**/*.png</include>
+                    <include>**/*.webp</include>
+                    <include>**/*.gif</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

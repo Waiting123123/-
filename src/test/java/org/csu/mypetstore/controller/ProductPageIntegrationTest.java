@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.csu.mypetstore.entity.ProductImage;
+import org.csu.mypetstore.mapper.ProductImageMapper;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -51,6 +53,32 @@ class ProductPageIntegrationTest {
                 "K9-RTV-11/1.jpg", "K9-RTV-11/2.jpg", "K9-RTV-11/3.jpg", "K9-RTV-11/4.jpg");
         assertThat(render("/product?id=16", 200)).contains("max=\"99\"");
         assertThat(render("/product?id=6", 200)).contains("max=\"1\"");
+    }
+
+    @Test
+    @Transactional
+    void reflectsAlbumChangesAndFallsBackToCover(@Autowired ProductImageMapper images) throws Exception {
+        String url = "/product?id=1";
+        String path = "images/products/K9-BGL-03/2.jpg";
+        var extra = new ProductImage();
+        extra.setProductId(1L);
+        extra.setImagePath(path);
+        extra.setAltText("第二张<新增>");
+        extra.setSortOrder(0);
+        images.insert(extra);
+        String page = render(url, 200);
+        String thumbs = page.substring(page.indexOf("product-thumbs"));
+        assertThat(thumbs).containsSubsequence(path, "第二张&lt;新增&gt;", "K9-BGL-03/1.jpg", path);
+        extra.setSortOrder(60);
+        extra.setAltText("更新说明");
+        images.updateById(extra);
+        page = render(url, 200);
+        assertThat(page.substring(page.indexOf("product-thumbs")))
+                .containsSubsequence("K9-BGL-03/4.jpg", path, "更新说明").doesNotContain("第二张&lt;新增&gt;");
+        images.deleteByMap(java.util.Map.of("product_id", 1L));
+        page = render(url, 200);
+        assertThat(page.substring(page.indexOf("product-thumbs")))
+                .containsOnlyOnce("class=\"thumb-btn is-active\"").contains("K9-BGL-03/1.jpg").doesNotContain(path);
     }
 
     @Test

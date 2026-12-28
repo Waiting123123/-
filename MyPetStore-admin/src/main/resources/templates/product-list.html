@@ -31,6 +31,7 @@
               <td th:text="${p.sortOrder}"></td>
               <td><div class="actions">
                 <a th:href="@{/products/{id}/edit(id=${p.id})}">编辑</a>
+                <a th:href="@{/products/{id}/images(id=${p.id})}">相册</a>
                 <form method="post" th:action="@{/products/{id}/status(id=${p.id})}">
                   <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
                   <input type="hidden" name="version" th:value="${p.version}">

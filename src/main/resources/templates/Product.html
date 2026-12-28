@@ -50,10 +50,10 @@
               <img id="productImage" th:src="@{${cover}}" th:alt="${item.name}">
             </div>
             <div class="detail-thumbs product-thumbs" aria-label="商品相册">
-              <button class="thumb-btn" type="button" th:each="photo : ${gallery}"
-                      th:classappend="${photo.key == cover} ? 'is-active'"
-                      th:attr="aria-pressed=${photo.key == cover}">
-                <img th:src="@{${photo.key}}" th:alt="${photo.value}">
+              <button class="thumb-btn" type="button" th:each="photo,iter : ${gallery}"
+                      th:classappend="${iter.index == selected} ? 'is-active'"
+                      th:attr="aria-pressed=${iter.index == selected}">
+                <img th:src="@{${photo.path}}" th:alt="${photo.alt}">
               </button>
             </div>
           </div>

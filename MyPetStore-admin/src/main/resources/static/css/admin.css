@@ -70,6 +70,15 @@ input[readonly] { background: #f3f6fa; color: #54677a; }
 .products td:first-child { min-width: 42px; }
 .products td:nth-child(2) { min-width: 155px; white-space: normal; }
 .products small { display: block; color: #596d82; }
+.album .toolbar { margin-top: 0; }
+.album img { width: 64px; height: 56px; object-fit: contain; border-radius: 6px; background: #f3f6fa; }
+.album td:first-child { min-width: 85px; }
+.album-form { display: grid; gap: 16px; align-items: end; margin: 22px 0; padding: 20px;
+  grid-template-columns: minmax(240px, 1.5fr) minmax(150px, 1fr) 100px; background: #f3f6fa; border-radius: 10px; }
+.album-form h3, .album-form .actions, .album-form p { grid-column: 1/-1; margin: 0; }
+.album-form label { min-width: 0; }
+.album-form img { background: white; }
+@media(max-width: 1050px) { .album-form { grid-template-columns: 1fr; } }
 .products td:nth-child(4), .badge { white-space: nowrap; }
 .badge { padding: 4px 9px; background: #edf1f5; color: #506177; border-radius: 5px; }
 .badge.online { color: #116647; background: #dcf6eb; }

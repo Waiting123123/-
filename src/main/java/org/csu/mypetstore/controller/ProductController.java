@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import org.csu.mypetstore.service.ProductDetailService;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -91,6 +91,8 @@ public class ProductController {
         return "Category";
     }
 
+    public record GalleryPhoto(String path, String alt) {}
+
     @GetMapping("/product")
     public String product(@RequestParam(name = "id", required = false) Long id,
                           Model model, HttpServletResponse response) {
@@ -107,14 +109,20 @@ public class ProductController {
                 return "Product";
             }
             Product item = detail.product();
-            Map<String, String> gallery = new LinkedHashMap<>();
+            var gallery = new ArrayList<GalleryPhoto>();
             String cover = coverPath(item);
+            int selected = -1;
             for (var image : detail.album()) {
                 String alt = image.getAltText();
-                gallery.putIfAbsent(ProductImages.imagePath(resources, image.getImagePath()),
-                        alt == null || alt.isBlank() ? item.getName() : alt);
+                String path = ProductImages.imagePath(resources, image.getImagePath());
+                if (selected < 0 && path.equals(cover)) selected = gallery.size();
+                gallery.add(new GalleryPhoto(path, alt == null || alt.isBlank() ? item.getName() : alt));
             }
-            gallery.putIfAbsent(cover, item.getName());
+            if (gallery.isEmpty()) {
+                gallery.add(new GalleryPhoto(cover, item.getName()));
+                selected = 0;
+            }
+            model.addAttribute("selected", selected);
             model.addAttribute("detail", detail);
             model.addAttribute("cover", cover);
             model.addAttribute("gallery", gallery);

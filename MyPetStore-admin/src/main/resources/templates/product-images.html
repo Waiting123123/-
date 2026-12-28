@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商品相册 · MyPetStore</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="dashboard" th:with="productPage=true">
+<aside th:replace="~{main :: sidebar}"></aside>
+<div class="workspace">
+  <header th:replace="~{main :: header}"></header>
+  <main th:with="p=${album.product},base=@{/products/{id}/images(id=${p.id})}">
+    <div class="toolbar">
+      <h1>商品相册</h1>
+      <a th:href="@{/products}">← 返回商品列表</a>
+    </div>
+    <section class="panel album">
+      <div class="toolbar">
+        <h2 th:text="${p.name}"></h2><span th:text="|SKU · ${p.sku}|"></span>
+      </div>
+      <p>按排序值从小到大展示，同值按图片 ID 升序排列。移除记录不会删除文件或更换封面。</p>
+      <p role="status" th:if="${notice}" th:text="${notice}"></p>
+      <form class="album-form" method="post" th:action="${imageId == null} ? ${base} : @{/products/{id}/images/{photo}/edit(id=${p.id},photo=${imageId})}">
+        <h3 th:text="${imageId == null ? '新增图片' : '编辑图片 #' + imageId}"></h3>
+        <p role="alert" th:if="${problem}" th:text="${problem}"></p>
+        <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+        <label>站内图片
+          <select name="imagePath" id="imagePath" required>
+            <option value="">请选择图片路径</option>
+            <option th:each="file : ${album.paths}" th:value="${file}" th:text="${file}"
+                    th:selected="${file == path}" th:attr="data-src=@{|/${file}|}"></option>
+          </select>
+        </label>
+        <label>图片说明（选填）<input name="altText" maxlength="120" th:value="${alt}" placeholder="默认使用商品名称"></label>
+        <label>排序<input name="sortOrder" type="number" min="0" max="2147483647" required th:value="${sort}"></label>
+        <div class="actions">
+          <img id="preview" hidden alt="所选图片预览">
+          <button th:text="${imageId == null ? '加入相册' : '保存修改'}"></button>
+          <a th:if="${imageId != null}" th:href="${base}">取消编辑</a>
+        </div>
+      </form>
+      <p th:if="${album.photos.isEmpty()}">相册暂无图片，商城详情页将显示商品封面。</p>
+      <div class="scroll" th:unless="${album.photos.isEmpty()}">
+        <table>
+          <thead><tr><th>预览</th><th>ID</th><th>图片路径</th><th>图片说明</th><th>排序</th><th>操作</th></tr></thead>
+          <tbody>
+          <tr th:each="photo : ${album.photos}" th:classappend="${photo.id == imageId} ? 'root'">
+            <td>
+              <img th:if="${album.paths.contains(photo.imagePath)}" th:src="@{|/${photo.imagePath}|}" th:alt="${photo.altText ?: p.name}">
+              <span th:unless="${album.paths.contains(photo.imagePath)}">资源缺失</span>
+            </td>
+            <td th:text="${photo.id}"></td><td th:text="${photo.imagePath}"></td>
+            <td th:text="${photo.altText ?: '—'}"></td><td th:text="${photo.sortOrder}"></td>
+            <td><div class="actions">
+              <a th:href="@{/products/{id}/images/{photo}/edit(id=${p.id},photo=${photo.id})}">编辑</a>
+              <form method="post" th:action="@{/products/{id}/images/{photo}/delete(id=${p.id},photo=${photo.id})}"
+                    th:attr="data-id=${photo.id}" onsubmit="return confirm('确认从此商品相册移除图片 #' + this.dataset.id + '？图片文件和商品封面将保留。')">
+                <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+                <button type="submit" class="danger">删除</button>
+              </form>
+            </div></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  const path = document.querySelector('#imagePath');
+  const preview = document.querySelector('#preview');
+  function showPreview() {
+    const url = path.selectedOptions[0]?.dataset.src;
+    preview.hidden = !url;
+    if (url) preview.src = url;
+    else preview.removeAttribute('src');
+  }
+  path.addEventListener('change', showPreview);
+  showPreview();
+</script>
+</body>
+</html>

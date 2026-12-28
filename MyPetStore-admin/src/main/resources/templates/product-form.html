@@ -11,7 +11,10 @@
 <div class="workspace">
   <header th:replace="~{main :: header}"></header>
   <main>
-    <h1 th:text="${row == null ? '新增商品' : '编辑商品'}"></h1>
+    <div class="toolbar">
+      <h1 th:text="${row == null ? '新增商品' : '编辑商品'}"></h1>
+      <a th:if="${row != null}" th:href="@{/products/{id}/images(id=${row.id})}">管理商品相册 →</a>
+    </div>
     <form class="panel product-form" method="post"
           th:action="${row == null} ? @{/products} : @{/products/{id}/edit(id=${row.id})}">
       <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
