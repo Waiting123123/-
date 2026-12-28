@@ -9,10 +9,13 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.UUID;
+import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Configuration(proxyBeanMethods = false)
 public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
     static final String USER_ID = "customerId";
+    static final String VERSION = "customerVersion";
     static final String TOKEN = "csrfToken";
     private final CustomerAuthService auth;
 
@@ -35,7 +38,8 @@ public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
 
 
         if (!"/logout".equals(path) && session != null && session.getAttribute(USER_ID) instanceof Long id) {
-            var name = auth.displayName(id);
+            var name = session.getAttribute(VERSION) instanceof LocalDateTime version
+                    ? auth.displayName(id, version) : Optional.<String>empty();
             if (name.isEmpty()) {
                 session.invalidate();
                 session = null;

@@ -94,6 +94,15 @@ class LoginIntegrationTest {
     }
 
     @Test
+    void rejectsSessionFromBeforeReactivation() throws Exception {
+        var session = login("/main", "/main");
+        var version = (java.time.LocalDateTime) session.getAttribute(CustomerSession.VERSION);
+        session.setAttribute(CustomerSession.VERSION, version.minusSeconds(1));
+        mvc.perform(get("/orders").session(session)).andExpect(redirectedUrl("/login?returnTo=/orders"));
+        assertThat(session.isInvalid()).isTrue();
+    }
+
+    @Test
     void clearsInvalidSession() throws Exception {
         guest.setAttribute("customerId", 3L);
         mvc.perform(get("/cart").session(guest)).andExpect(redirectedUrl("/login?returnTo=/cart"));

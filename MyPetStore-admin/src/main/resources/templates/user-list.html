@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用户管理 · MyPetStore</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="dashboard" th:with="userPage=true">
+<aside th:replace="~{main :: sidebar}"></aside>
+<div class="workspace">
+  <header th:replace="~{main :: header}"></header>
+  <main>
+    <h1>用户管理</h1>
+    <section class="panel">
+      <p role="status" th:if="${notice}" th:text="${notice}"></p>
+      <div th:if="${problem}">
+        <p role="alert" th:text="${problem}"></p><a th:href="@{/users}">返回用户管理</a>
+      </div>
+      <th:block th:if="${result != null}" th:with="f=${filter}">
+        <form class="filters product-filters" method="get" th:action="@{/users}">
+          <input type="search" name="username" maxlength="50" placeholder="搜索用户名" aria-label="用户名" th:value="${f.username}">
+          <select name="status" aria-label="账号状态">
+            <option value="ALL" th:selected="${f.status == 'ALL'}">全部状态</option>
+            <option value="ENABLED" th:selected="${f.status == 'ENABLED'}">已启用</option>
+            <option value="DISABLED" th:selected="${f.status == 'DISABLED'}">已禁用</option>
+          </select>
+          <label>每页 <input type="number" name="pageSize" min="1" max="50" required th:value="${f.size}"> 条</label>
+          <button>查询</button><a th:href="@{/users}">清空筛选</a>
+        </form>
+        <p>仅展示普通用户。禁用后账号无法登录，重新启用后需要再次登录。</p>
+        <div class="scroll" th:unless="${result.rows.isEmpty()}">
+          <table class="products">
+            <thead><tr><th>ID</th><th>用户名</th><th>显示名称</th><th>账号状态</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="u : ${result.rows}" th:with="enabled=${u.status == 'ENABLED'},actionLabel=${enabled ? '禁用' : '启用'}">
+              <td th:text="${u.id}"></td>
+              <td><strong th:text="${u.username}"></strong></td>
+              <td th:text="${u.displayName}"></td>
+              <td><span class="badge" th:classappend="${enabled} ? 'online'" th:text="${enabled ? '已启用' : '已禁用'}"></span></td>
+              <td>
+                <form method="post" th:action="@{/users/{id}/status(id=${u.id},username=${f.username},status=${f.status},page=${f.page},pageSize=${f.size})}"
+                      th:attr="data-confirm=|确认${actionLabel}账号「${u.username}」吗？|"
+                      onsubmit="return confirm(this.dataset.confirm)">
+                  <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+                  <input type="hidden" name="target" th:value="${enabled ? 'DISABLED' : 'ENABLED'}">
+                  <button type="submit" class="toggle" th:classappend="${enabled} ? 'danger'"
+                          th:attr="aria-label=|${actionLabel} ${u.username}|" th:text="${actionLabel}"></button>
+                </form>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p th:if="${result.total == 0}">没有符合条件的用户，请修改用户名或清空筛选。</p>
+        <div class="pager" th:if="${result.total > 0}">
+          <span th:if="${result.rows.isEmpty()}">已超过最后一页</span>
+          <span th:unless="${result.rows.isEmpty()}" th:text="|共 ${result.total} 个账号 · 第 ${f.page} / ${result.pages} 页|"></span>
+          <a th:if="${f.page > 1}" th:href="@{/users(username=${f.username},status=${f.status},pageSize=${f.size},page=${f.page > result.pages ? 1 : f.page - 1})}" th:text="${f.page > result.pages ? '返回第一页' : '上一页'}"></a>
+          <a th:if="${f.page < result.pages}" th:href="@{/users(username=${f.username},status=${f.status},pageSize=${f.size},page=${f.page+1})}">下一页</a>
+        </div>
+      </th:block>
+    </section>
+  </main>
+</div>
+</body>
+</html>

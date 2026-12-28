@@ -10,11 +10,12 @@
 <aside th:fragment="sidebar">
   <div class="brand"><span>🐾</span> MyPetStore</div>
   <nav aria-label="管理导航">
-    <a th:href="@{/main}" th:attr="aria-current=${categoryPage == null and productPage == null and inventoryPage == null and orderPage == null ? 'page' : null}">控制台</a>
+    <a th:href="@{/main}" th:attr="aria-current=${categoryPage == null and productPage == null and inventoryPage == null and orderPage == null and userPage == null ? 'page' : null}">控制台</a>
     <a th:href="@{/categories}" th:attr="aria-current=${categoryPage != null ? 'page' : null}">分类管理</a>
     <a th:href="@{/products}" th:attr="aria-current=${productPage != null ? 'page' : null}">商品管理</a>
     <a th:href="@{/inventory}" th:attr="aria-current=${inventoryPage != null ? 'page' : null}">库存管理</a>
     <a th:href="@{/orders}" th:attr="aria-current=${orderPage != null ? 'page' : null}">订单管理</a>
+    <a th:href="@{/users}" th:attr="aria-current=${userPage != null ? 'page' : null}">用户管理</a>
   </nav>
 </aside>
 <div>
@@ -35,6 +36,7 @@
       <a class="primary" th:href="@{/products}">管理商品 →</a>
       <a class="primary" th:href="@{/inventory}">查询库存与补货 →</a>
       <a class="primary" th:href="@{/orders}">查询全站订单 →</a>
+      <a class="primary" th:href="@{/users}">管理普通用户 →</a>
     </section>
   </main>
 </div>

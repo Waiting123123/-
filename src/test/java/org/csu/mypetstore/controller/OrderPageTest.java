@@ -4,7 +4,6 @@ import org.csu.mypetstore.service.OrderService;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -18,15 +17,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.sql.init.mode=never")
 @ActiveProfiles("dev")
 @Transactional(readOnly = true)
-class OrderPageTest {
+class OrderPageTest extends CustomerSessionFixture {
     @Autowired OrderService orders;
     MockMvc mvc;
-    MockHttpSession session = new MockHttpSession();
 
     @BeforeEach
     void setup(@Autowired WebApplicationContext context) {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
-        session.setAttribute("customerId", 1L);
+        signInAs(1L);
     }
 
     private String render(String path, int code) throws Exception {
@@ -45,7 +43,7 @@ class OrderPageTest {
         var other = orders.list(2, "ALL", "DEMO-202611-BO-01", 1, 10).rows().getFirst().order();
         assertThat(render("/orders/" + other.getId(), 403)).doesNotContain(other.getOrderNo(), other.getReceiverPhone());
         assertThat(render("/orders/9223372036854775807", 403)).contains("无权查看该订单");
-        session.setAttribute("customerId", 2L);
+        signInAs(2L);
         assertThat(render("/orders/" + other.getId(), 200)).contains(other.getOrderNo());
     }
 

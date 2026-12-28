@@ -8,7 +8,6 @@ import org.csu.mypetstore.service.CartService;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -22,17 +21,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.sql.init.mode=never")
 @ActiveProfiles("dev")
 @Transactional
-class CartIntegrationTest {
+class CartIntegrationTest extends CustomerSessionFixture {
     @Autowired CartService carts;
     @Autowired CartItemMapper items;
     @Autowired ProductMapper products;
     MockMvc mvc;
-    MockHttpSession session = new MockHttpSession();
 
     @BeforeEach
     void setup(@Autowired WebApplicationContext context) {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
-        session.setAttribute("customerId", 1L);
+        signInAs(1L);
         session.setAttribute("csrfToken", "test");
     }
 
@@ -80,7 +78,7 @@ class CartIntegrationTest {
         emptyForTest();
         carts.add(1, 4, 1);
         var row = carts.read(1).lines().getFirst().item();
-        session.setAttribute("customerId", 2L);
+        signInAs(2L);
         mvc.perform(post("/cart/remove").session(session).param("_csrf", "test")
                 .param("id", row.getId().toString()).param("version", "0")).andExpect(status().isForbidden());
         carts.update(1, row.getId(), 0, 2);
@@ -222,7 +220,7 @@ class CartIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).contains("待支付", "¥" + cart.total(), "张三", "长沙");
         for (var line : cart.lines()) assertThat(html).contains(line.product().getSku(), "¥" + line.subtotal());
-        session.setAttribute("customerId", 2L);
+        signInAs(2L);
         mvc.perform(get(url).session(session)).andExpect(status().isForbidden());
     }
 }

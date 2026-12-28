@@ -5,7 +5,6 @@ import org.csu.mypetstore.service.OrderService;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -19,16 +18,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.sql.init.mode=never")
 @ActiveProfiles("dev")
 @Transactional
-class OrderCancelTest {
+class OrderCancelTest extends CustomerSessionFixture {
     @Autowired OrderService orders;
     @Autowired ProductMapper products;
     MockMvc mvc;
-    MockHttpSession session = new MockHttpSession();
 
     @BeforeEach
     void setup(@Autowired WebApplicationContext context) {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
-        session.setAttribute("customerId", 1L);
+        signInAs(1L);
         session.setAttribute("csrfToken", "test");
     }
 
@@ -67,7 +65,7 @@ class OrderCancelTest {
         String url = "/orders/" + id + "/cancel";
         mvc.perform(post(url)).andExpect(redirectedUrl("/login?returnTo=/orders"));
         mvc.perform(post(url).session(session)).andExpect(status().isForbidden());
-        session.setAttribute("customerId", 2L);
+        signInAs(2L);
         mvc.perform(post(url).session(session).param("_csrf", "test").param("userId", "1"))
                 .andExpect(status().isForbidden());
         assertThat(orders.receipt(1, id).order().getStatus()).isEqualTo("PENDING_PAYMENT");

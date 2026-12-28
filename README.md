@@ -133,3 +133,7 @@ POST /orders/{id}/confirm-receipt 使用登录会话中的用户 ID 和 CSRF 令
 两端分别由 SiteErrorController 和 site-error.html 处理容器错误分派，保留业务页已有的表单校验、空状态、登录跳转和版本冲突提示。错误页不查询数据库，不输出异常详情或原始请求参数。用户端可返回首页或商品列表，管理端可返回控制台或登录页。
 
 在两个工程目录分别执行 `.\mvnw.cmd "-Dtest=ErrorPageTest" test` 和 `.\mvnw.cmd "-Dtest=AdminErrorPageTest" test`。测试在随机端口使用真实 HTTP 请求，覆盖参数错误、表单令牌缺失、资源不存在和服务异常。500 通过测试替身抛出异常验证，不提供线上故障入口。另已通过 Chrome 检查商城 `/product?id=abc` 的 400 页面和后台直接访问 `/error` 的 404 页面。
+
+## 普通用户登录状态
+
+[后台用户管理](MyPetStore-admin/README.md#普通用户管理fr-a-07) 支持启用和禁用普通账号。两端使用同一 store_user 表，不需要新增字段。禁用后无法登录，旧会话在下一次访问时失效，重新启用后也须重新登录。后台管理员会话独立。

@@ -31,15 +31,16 @@ public class LoginController {
                         @RequestParam(defaultValue = "") String password,
                         @RequestParam(defaultValue = "/main") String returnTo,
                         HttpServletRequest request, Model model) {
-        var id = auth.authenticate(username, password);
-        if (id.isEmpty()) {
+        var login = auth.authenticate(username, password);
+        if (login.isEmpty()) {
             model.addAttribute("username", username.strip());
             model.addAttribute("loginError", "账号或密码错误，或账号不可用");
             return form(returnTo, model);
         }
         request.getSession().invalidate();
         var session = request.getSession(true);
-        session.setAttribute(CustomerSession.USER_ID, id.get());
+        session.setAttribute(CustomerSession.USER_ID, login.get().id());
+        session.setAttribute(CustomerSession.VERSION, login.get().updatedAt());
         session.setAttribute(CustomerSession.TOKEN, java.util.UUID.randomUUID().toString());
         RedirectView redirect = new RedirectView(safeTarget(returnTo), true);
         redirect.setExposeModelAttributes(false);
