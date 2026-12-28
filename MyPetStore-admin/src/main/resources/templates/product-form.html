@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商品资料 · MyPetStore</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="dashboard" th:with="productPage=true">
+<aside th:replace="~{main :: sidebar}"></aside>
+<div class="workspace">
+  <header th:replace="~{main :: header}"></header>
+  <main>
+    <h1 th:text="${row == null ? '新增商品' : '编辑商品'}"></h1>
+    <form class="panel product-form" method="post"
+          th:action="${row == null} ? @{/products} : @{/products/{id}/edit(id=${row.id})}">
+      <input type="hidden" name="_csrf" th:value="${session.adminCsrf}">
+      <input th:if="${row != null}" type="hidden" name="version" th:value="${fields['version']}">
+      <p class="wide" role="alert" th:if="${problem}" th:text="${problem}"></p>
+      <p class="wide" th:text="${row == null ? '新增商品默认下架。保存后请在列表中上架。' : 'SKU 和库存只读。若商品已发生变化，请重新打开编辑页。'}"></p>
+      <label>商品名称<input name="name" required maxlength="120" th:value="${fields['name']}"></label>
+      <label>SKU
+        <input th:if="${row == null}" name="sku" required maxlength="40" th:value="${fields['sku']}">
+        <input th:if="${row != null}" readonly th:value="${row.sku}">
+      </label>
+      <label>所属二级分类
+        <select name="categoryId" required>
+          <option value="">请选择二级分类</option>
+          <option th:each="c : ${choices.children}" th:value="${c.id}" th:selected="${c.id.toString() == fields['categoryId']}"
+                  th:text="|${choices.byId[c.parentId].name} / ${c.name}|"></option>
+        </select>
+      </label>
+      <label>单价（元）<input type="number" name="price" min="0.01" max="9999999999.99" step="0.01" required th:value="${fields['price']}"></label>
+      <label th:if="${row == null}">初始库存<input type="number" name="stock" min="0" max="2147483647" required th:value="${fields['stock']}"></label>
+      <label th:if="${row != null}">当前库存<input readonly th:value="${row.stock}"></label>
+      <label>排序<input type="number" name="sortOrder" min="0" max="2147483647" required th:value="${fields['sortOrder']}"></label>
+      <label class="wide">封面路径<input name="coverImage" required maxlength="255" placeholder="images/logo.png" th:value="${fields['coverImage']}"></label>
+      <label class="wide">简介（选填）<textarea name="summary" rows="2" maxlength="500" th:text="${fields['summary']}"></textarea></label>
+      <label class="wide">纯文本描述（选填）<textarea name="description" rows="5" th:text="${fields['description']}"></textarea></label>
+      <div class="actions wide"><button>保存商品</button><a th:href="@{/products}">返回列表</a></div>
+    </form>
+  </main>
+</div>
+</body>
+</html>
