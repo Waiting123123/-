@@ -19,7 +19,7 @@
       </div>
     </section>
     <p role="alert" th:if="${warning}" th:text="${warning}"></p>
-    <p role="status" th:if="${verified}">核对通过。尚未创建订单，购物车和库存保持不变。</p>
+    <p role="status" th:if="${verified}">核对通过，请确认收货信息后提交订单。</p>
     <form class="cart-layout" method="post" th:action="@{/checkout}">
       <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
       <input type="hidden" name="confirmation" th:value="${confirmation}">
@@ -48,7 +48,8 @@
           <li><span>商品合计</span><strong th:text="|¥${amount}|"></strong></li>
         </ul>
         <div class="cart-grand-total"><span>应付总额</span><strong th:text="|¥${amount}|"></strong></div>
-        <button class="cart-checkout" type="submit">核对结算信息</button>
+        <button class="cart-checkout" type="submit" name="action" value="place">提交订单</button>
+        <button class="cart-save" type="submit" name="action" value="verify">仅核对结算信息</button>
         <a class="checkout-back" th:href="@{/cart}">← 返回购物车修改</a>
       </aside>
     </form>

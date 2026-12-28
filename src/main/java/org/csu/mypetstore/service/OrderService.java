@@ -1,0 +1,116 @@
+package org.csu.mypetstore.service;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.csu.mypetstore.entity.*;
+import org.csu.mypetstore.mapper.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class OrderService {
+    private final CartService carts;
+    private final SalesOrderMapper orders;
+    private final SalesOrderItemMapper details;
+    private final ProductMapper products;
+    private final CartItemMapper items;
+
+    public OrderService(CartService carts, SalesOrderMapper orders, SalesOrderItemMapper details,
+                        ProductMapper products, CartItemMapper items) {
+        this.carts = carts;
+        this.orders = orders;
+        this.details = details;
+        this.products = products;
+        this.items = items;
+    }
+
+    public record Entry(long itemId, long productId, int quantity, long version, BigDecimal price) {}
+    public record Snapshot(long userId, String token, List<Entry> entries) {}
+
+    public record Shipping(String recipient, String phone, String address) {
+        private static boolean valid(String text, int max) {
+            return !text.isBlank() && text.codePointCount(0, text.length()) <= max;
+        }
+
+        public String error() {
+            if (!valid(recipient, 50)) return "收货人须为 1 至 50 个字符";
+            if (!valid(phone, 30)) return "联系电话须为 1 至 30 个字符";
+            if (!valid(address, 255)) return "详细地址须为 1 至 255 个字符";
+            return null;
+        }
+
+        public Shipping validFields() {
+            return new Shipping(valid(recipient, 50) ? recipient : "",
+                    valid(phone, 30) ? phone : "", valid(address, 255) ? address : "");
+        }
+    }
+
+    public static List<Entry> entries(CartService.Cart cart) {
+        return cart.lines().stream().map(line -> new Entry(line.item().getId(),
+                line.item().getProductId(), line.item().getQuantity(), line.item().getVersion(),
+                line.product().getPrice())).toList();
+    }
+
+    private void requireOne(int count) {
+        if (count != 1) throw new CartService.Rejected("下单失败，请重新核对购物车与库存");
+    }
+
+    @Transactional
+    public long place(long userId, Snapshot snapshot, String token, Shipping shipping) {
+        if (shipping.error() != null) throw new CartService.Rejected(shipping.error());
+        if (snapshot == null || snapshot.userId() != userId || !snapshot.token().equals(token)) {
+            throw new CartService.Rejected("确认已失效，请重新确认");
+        }
+        var cart = carts.lockForCheckout(userId);
+        if (cart.lines().isEmpty() || cart.hasInvalid() || !snapshot.entries().equals(entries(cart))) {
+            throw new CartService.Rejected("购物车、价格或库存已变化，请重新确认");
+        }
+
+        SalesOrder order = new SalesOrder();
+        order.setOrderNo("MP" + UUID.randomUUID().toString().replace("-", ""));
+        order.setUserId(userId);
+        order.setStatus("PENDING_PAYMENT");
+        order.setTotalAmount(cart.total());
+        order.setReceiverName(shipping.recipient());
+        order.setReceiverPhone(shipping.phone());
+        order.setReceiverAddress(shipping.address());
+        requireOne(orders.insert(order));
+
+        for (var line : cart.lines()) {
+            var product = line.product();
+            int quantity = line.item().getQuantity();
+            SalesOrderItem detail = new SalesOrderItem();
+            detail.setOrderId(order.getId());
+            detail.setProductId(product.getId());
+            detail.setSkuSnapshot(product.getSku());
+            detail.setProductNameSnapshot(product.getName());
+            detail.setCoverImageSnapshot(product.getCoverImage());
+            detail.setUnitPrice(product.getPrice());
+            detail.setQuantity(quantity);
+            detail.setLineAmount(line.subtotal());
+            requireOne(details.insert(detail));
+            requireOne(products.update(null, Wrappers.<Product>lambdaUpdate()
+                    .eq(Product::getId, product.getId()).eq(Product::getStatus, "ON_SALE")
+                    .ge(Product::getStock, quantity)
+                    .setSql("stock = stock - {0}, version = version + 1", quantity)));
+            requireOne(items.delete(Wrappers.<CartItem>lambdaQuery()
+                    .eq(CartItem::getId, line.item().getId()).eq(CartItem::getUserId, userId)
+                    .eq(CartItem::getVersion, line.item().getVersion())));
+        }
+        return order.getId();
+    }
+
+    public record Receipt(SalesOrder order, List<SalesOrderItem> lines) {}
+
+    @Transactional(readOnly = true)
+    public Receipt receipt(long userId, long id) {
+        var order = orders.selectOne(Wrappers.<SalesOrder>lambdaQuery()
+                .eq(SalesOrder::getUserId, userId).eq(SalesOrder::getId, id));
+        if (order == null) return null;
+        return new Receipt(order, details.selectList(Wrappers.<SalesOrderItem>lambdaQuery()
+                .eq(SalesOrderItem::getOrderId, id).orderByAsc(SalesOrderItem::getId)));
+    }
+}

@@ -8,46 +8,29 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.math.BigDecimal;
+import org.csu.mypetstore.service.OrderService;
+import org.csu.mypetstore.service.OrderService.Shipping;
+import org.csu.mypetstore.service.OrderService.Snapshot;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
-import java.util.List;
 import java.util.UUID;
 
 @Controller
-@RequestMapping("/checkout")
 public class CheckoutController {
     private static final String SNAPSHOT = "checkoutSnapshot";
     private static final String SHIPPING = "checkoutShipping";
     private final CartService carts;
+    private final OrderService orders;
     private final ResourceLoader resources;
 
-    public CheckoutController(CartService carts, ResourceLoader resources) {
+    public CheckoutController(CartService carts, ResourceLoader resources, OrderService orders) {
+        this.orders = orders;
         this.carts = carts;
         this.resources = resources;
     }
 
-    private record Entry(long itemId, long productId, int quantity, long version, BigDecimal price) {}
-    private record Snapshot(long userId, String token, List<Entry> entries) {}
-
-    public record Shipping(String recipient, String phone, String address) {
-        private static boolean valid(String text, int max) {
-            return !text.isBlank() && text.codePointCount(0, text.length()) <= max;
-        }
-
-        String error() {
-            if (!valid(recipient, 50)) return "收货人须为 1 至 50 个字符";
-            if (!valid(phone, 30)) return "联系电话须为 1 至 30 个字符";
-            if (!valid(address, 255)) return "详细地址须为 1 至 255 个字符";
-            return null;
-        }
-
-        Shipping validFields() {
-            return new Shipping(valid(recipient, 50) ? recipient : "",
-                    valid(phone, 30) ? phone : "", valid(address, 255) ? address : "");
-        }
-    }
-
-    @GetMapping
+    @GetMapping("/checkout")
     public String open(HttpSession session, @SessionAttribute("customerId") long userId,
                        @RequestAttribute String customerName, Model model, RedirectAttributes flash) {
         Shipping saved = (Shipping) session.getAttribute(SHIPPING);
@@ -55,16 +38,51 @@ public class CheckoutController {
                 saved == null ? new Shipping("", "", "") : saved, null);
     }
 
-    @PostMapping
+    @PostMapping("/checkout")
     public String verify(HttpSession session, @SessionAttribute("customerId") long userId,
                          @RequestAttribute String customerName, Model model, RedirectAttributes flash,
                          @RequestParam(defaultValue = "") String recipient,
                          @RequestParam(defaultValue = "") String phone,
                          @RequestParam(defaultValue = "") String address,
-                         @RequestParam(defaultValue = "") String confirmation) {
+                         @RequestParam(defaultValue = "") String confirmation,
+                         @RequestParam(defaultValue = "") String action) {
         var shipping = new Shipping(recipient.strip(), phone.strip(), address.strip());
         session.setAttribute(SHIPPING, shipping.validFields());
+        if ("place".equals(action)) {
+            try {
+                long id = orders.place(userId, (Snapshot) session.getAttribute(SNAPSHOT), confirmation, shipping);
+                session.removeAttribute(SNAPSHOT);
+                session.removeAttribute(SHIPPING);
+                return "redirect:/orders/" + id;
+            } catch (CartService.Forbidden ex) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            } catch (CartService.Rejected ex) {
+                model.addAttribute("warning", ex.getMessage());
+            } catch (org.springframework.dao.DataAccessException | org.springframework.transaction.TransactionException ex) {
+                org.slf4j.LoggerFactory.getLogger(CheckoutController.class).error("订单事务失败", ex);
+                flash.addFlashAttribute("warning", "订单提交异常，请重新检查购物车后重试");
+                return "redirect:/checkout";
+            }
+            return render(session, userId, customerName, model, flash, shipping, null);
+        }
         return render(session, userId, customerName, model, flash, shipping, confirmation);
+    }
+
+    @GetMapping("/orders/{id}")
+    public String receipt(@PathVariable long id, @SessionAttribute("customerId") long userId,
+                          @RequestAttribute String customerName, Model model) {
+        var receipt = orders.receipt(userId, id);
+        if (receipt == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var covers = new HashMap<Long, String>();
+        for (var line : receipt.lines()) {
+            covers.put(line.getId(), ProductImages.imagePath(resources, line.getCoverImageSnapshot()));
+        }
+        model.addAttribute("customerName", customerName);
+        model.addAttribute("cartCount", carts.count(userId));
+        model.addAttribute("covers", covers);
+        model.addAttribute("order", receipt.order());
+        model.addAttribute("lines", receipt.lines());
+        return "ViewOrder";
     }
 
     private String render(HttpSession session, long userId, String customerName, Model model,
@@ -77,9 +95,7 @@ public class CheckoutController {
             return "redirect:/cart";
         }
 
-        var entries = cart.lines().stream().map(line -> new Entry(line.item().getId(),
-                line.item().getProductId(), line.item().getQuantity(), line.item().getVersion(),
-                line.product().getPrice())).toList();
+        var entries = OrderService.entries(cart);
         var previous = (Snapshot) session.getAttribute(SNAPSHOT);
         if (confirmation != null) {
             if (previous == null || previous.userId() != userId || !previous.token().equals(confirmation)

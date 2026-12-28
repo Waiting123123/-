@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyPetStore | 订单详情</title>
+  <link rel="stylesheet" th:href="@{/css/jpetstore.css}">
+</head>
+<body class="cart-page">
+<div class="mpa-shell cart-shell">
+  <header th:replace="~{Cart :: header}"></header>
+  <main class="cart-main">
+    <section class="cart-intro">
+      <div><span>ORDER DETAILS</span><h1>订单详情</h1>
+        <p style="overflow-wrap:anywhere" th:text="|订单号 ${order.orderNo}|"></p>
+        <p th:text="${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></p>
+      </div>
+      <a th:href="@{/category}">继续选购 →</a>
+    </section>
+    <section class="cart-layout">
+      <article class="cart-items-panel">
+        <div class="shipping" style="overflow-wrap:anywhere">
+          <h2>收货信息</h2>
+          <span th:text="${order.receiverName}"></span><span th:text="${order.receiverPhone}"></span>
+          <div style="grid-column:1/-1" th:text="${order.receiverAddress}"></div>
+        </div>
+        <div class="checkout-row checkout-labels"><b>成交商品</b><span>单价</span><span>数量</span><span>小计</span></div>
+        <div class="checkout-row" th:each="line : ${lines}">
+          <div class="cart-product">
+            <div class="cart-product__image"><img th:src="@{${covers[line.id]}}" alt=""></div>
+            <div class="cart-product__info"><small th:text="${line.skuSnapshot}"></small><h2 th:text="${line.productNameSnapshot}"></h2></div>
+          </div>
+          <span th:text="|¥${#numbers.formatDecimal(line.unitPrice,1,2,'POINT')}|"></span>
+          <span th:text="|× ${line.quantity}|"></span>
+          <strong th:text="|¥${#numbers.formatDecimal(line.lineAmount,1,2,'POINT')}|"></strong>
+        </div>
+      </article>
+      <aside class="cart-summary">
+        <div class="cart-summary__title"><span>STATUS</span>
+          <h2 th:text="${order.status == 'PENDING_PAYMENT' ? '待支付' : order.status}"></h2>
+        </div>
+        <div class="cart-grand-total"><span>订单总额</span><strong th:text="|¥${#numbers.formatDecimal(order.totalAmount,1,2,'POINT')}|"></strong></div>
+      </aside>
+    </section>
+  </main>
+</div>
+</body>
+</html>

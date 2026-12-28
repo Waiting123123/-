@@ -1,0 +1,123 @@
+package org.csu.mypetstore.controller;
+
+import org.csu.mypetstore.service.CartService;
+import org.csu.mypetstore.service.OrderService;
+import org.csu.mypetstore.service.OrderService.Shipping;
+import org.csu.mypetstore.service.OrderService.Snapshot;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.util.concurrent.*;
+
+import static org.assertj.core.api.Assertions.*;
+
+// Commits real transactions. Only run on a disposable copy of the teaching database.
+@SpringBootTest(properties = "spring.sql.init.mode=never")
+@ActiveProfiles("dev")
+@EnabledIfEnvironmentVariable(named = "ORDER_RACE_TEST", matches = "true")
+class OrderRaceTest {
+    @Autowired CartService carts;
+    @Autowired OrderService orders;
+    @Autowired JdbcTemplate db;
+    private final Shipping shipping = new Shipping("测试", "123", "长沙");
+
+    @BeforeEach
+    void prepare() {
+        assertThat(db.queryForObject("select database()", String.class)).matches("mp_order_test_[a-z0-9]+");
+        db.update("delete from cart_item where user_id in (1,2)");
+        db.update("update product set stock=1 where id=6");
+        carts.add(1, 6, 1);
+    }
+
+    @AfterEach
+    void restoreDemoStock() {
+        if (db.queryForObject("select database()", String.class).matches("mp_order_test_[a-z0-9]+")) {
+            db.update("update product set stock=1 where id=6");
+        }
+    }
+
+    private Snapshot snapshot(long id) {
+        return new Snapshot(id, "token", OrderService.entries(carts.read(id)));
+    }
+
+    private int count(String sql) {
+        return db.queryForObject(sql, Integer.class);
+    }
+
+    private void race(long second) throws Exception {
+        int before = count("select count(*) from sales_order");
+        var gate = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var tasks = java.util.stream.Stream.of(snapshot(1), snapshot(second))
+                    .map(s -> pool.submit(() -> {
+                        gate.await(5, TimeUnit.SECONDS);
+                        try {
+                            orders.place(s.userId(), s, "token", shipping);
+                            return 1;
+                        } catch (CartService.Rejected ex) {
+                            return 0;
+                        }
+                    })).toList();
+            assertThat(tasks.getFirst().get(15, TimeUnit.SECONDS) + tasks.getLast().get(15, TimeUnit.SECONDS))
+                    .isEqualTo(1);
+        }
+        assertThat(count("select count(*) from sales_order")).isEqualTo(before + 1);
+        assertThat(count("select stock from product where id=6")).isZero();
+        assertThat(carts.count(1) + carts.count(2)).isEqualTo(second == 1 ? 0 : 1);
+    }
+
+    @Test
+    void staleSnapshotCannotBuyChangedCartOrPrice() {
+        var initial = snapshot(1);
+        int before = count("select count(*) from sales_order");
+        db.update("update product set price=price+1 where id=6");
+        try {
+            assertThatThrownBy(() -> orders.place(1, initial, "token", shipping))
+                    .isInstanceOf(CartService.Rejected.class);
+        } finally {
+            db.update("update product set price=price-1 where id=6");
+        }
+        carts.add(1, 4, 1);
+        assertThatThrownBy(() -> orders.place(1, initial, "token", shipping))
+                .isInstanceOf(CartService.Rejected.class);
+        assertThat(count("select count(*) from sales_order")).isEqualTo(before);
+        assertThat(carts.count(1)).isEqualTo(2);
+    }
+
+    @Test
+    void sameCartOnlyOnce() throws Exception {
+        race(1);
+    }
+
+    @Test
+    void lastUnitOnlyOnce() throws Exception {
+        carts.add(2, 6, 1);
+        race(2);
+    }
+
+    @Test
+    void failureDuringCleanupRollsBackAllWrites() {
+        carts.add(1, 4, 2);
+        var initial = snapshot(1);
+        int headers = count("select count(*) from sales_order");
+        int lines = count("select count(*) from sales_order_item");
+        int stock = count("select stock from product where id=4");
+        db.execute("CREATE TRIGGER fail_cleanup BEFORE DELETE ON cart_item FOR EACH ROW "
+                + "BEGIN IF OLD.product_id=6 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback test'; END IF; END");
+        try {
+            assertThatThrownBy(() -> orders.place(1, initial, "token", shipping))
+                    .hasStackTraceContaining("rollback test");
+        } finally {
+            db.execute("DROP TRIGGER fail_cleanup");
+        }
+        assertThat(count("select count(*) from sales_order")).isEqualTo(headers);
+        assertThat(count("select count(*) from sales_order_item")).isEqualTo(lines);
+        assertThat(count("select stock from product where id=4")).isEqualTo(stock);
+        assertThat(count("select stock from product where id=6")).isOne();
+        assertThat(snapshot(1)).isEqualTo(initial);
+    }
+}

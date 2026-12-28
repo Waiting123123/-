@@ -199,4 +199,30 @@ class CartIntegrationTest {
         mvc.perform(get("/checkout").session(session)).andExpect(redirectedUrl("/cart"));
         assertThat(carts.count(1)).isEqualTo(1);
     }
+
+    @Test
+    void placesWholeCartAndRestrictsReceipt() throws Exception {
+        emptyForTest();
+        carts.add(1, 4, 2);
+        carts.add(1, 16, 1);
+        var cart = carts.read(1);
+        String token = checkout();
+        var request = post("/checkout").session(session).param("_csrf", "test")
+                .param("confirmation", token).param("action", "place").param("total", "0.01")
+                .param("recipient", " 张三 ").param("phone", "123").param("address", "长沙");
+        String url = mvc.perform(request).andExpect(redirectedUrlPattern("/orders/*"))
+                .andReturn().getResponse().getRedirectedUrl();
+        assertThat(carts.count(1)).isZero();
+        for (var line : cart.lines()) {
+            var current = products.selectById(line.product().getId());
+            assertThat(current.getStock()).isEqualTo(line.product().getStock() - line.item().getQuantity());
+            assertThat(current.getVersion()).isEqualTo(line.product().getVersion() + 1);
+        }
+        var html = mvc.perform(get(url).session(session)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("待支付", "¥" + cart.total(), "张三", "长沙");
+        for (var line : cart.lines()) assertThat(html).contains(line.product().getSku(), "¥" + line.subtotal());
+        session.setAttribute("customerId", 2L);
+        mvc.perform(get(url).session(session)).andExpect(status().isNotFound());
+    }
 }

@@ -42,6 +42,23 @@ public class CartService {
         Map<Long, Product> byId = rows.isEmpty() ? Map.of() :
                 products.selectByIds(rows.stream().map(CartItem::getProductId).toList())
                         .stream().collect(Collectors.toMap(Product::getId, p -> p));
+        return calculate(rows, byId);
+    }
+
+    // 下单事务与购物车写入共用账号锁，按商品 ID 升序获取行锁。
+    Cart lockForCheckout(long userId) {
+        lock(userId);
+        var rows = items.selectList(Wrappers.<CartItem>lambdaQuery()
+                .eq(CartItem::getUserId, userId).orderByDesc(CartItem::getId).last("FOR UPDATE"));
+        var byId = new java.util.HashMap<Long, Product>();
+        for (long id : rows.stream().map(CartItem::getProductId).sorted().toList()) {
+            byId.put(id, products.selectOne(Wrappers.<Product>lambdaQuery()
+                    .eq(Product::getId, id).last("FOR UPDATE")));
+        }
+        return calculate(rows, byId);
+    }
+
+    private Cart calculate(List<CartItem> rows, Map<Long, Product> byId) {
         var lines = rows.stream().map(row -> {
             Product product = byId.get(row.getProductId());
             String problem = problem(product, row.getQuantity());
@@ -56,6 +73,7 @@ public class CartService {
     }
 
     private String problem(Product product, int quantity) {
+        if (quantity < 1 || quantity > 99) return "商品数量超出范围";
         if (product == null || !"ON_SALE".equals(product.getStatus())) return "商品已下架或不存在";
         if (product.getStock() == 0) return "商品已售罄";
         if (quantity > product.getStock()) return "库存不足，请减少数量或移除";
