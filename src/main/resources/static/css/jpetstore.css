@@ -4766,3 +4766,19 @@ button.cart-checkout { border: 0; width: 100%; cursor: pointer; }
 .error-links { margin-top: 24px; font-size: 15px; }
 .error-home { padding: 12px 18px; background: var(--brand); color: white; border-radius: var(--radius-sm); }
 .error-home:hover { background: var(--brand-hover); color: white; }
+
+.profile-heading { min-width: 0; overflow-wrap: anywhere; }
+.profile-heading > span, .account-form-section header span {
+  color: var(--account-gold); font-weight: 800; letter-spacing: .16em; font-size: .7rem;
+}
+.account-nav form button {
+  display: grid; width: 100%; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center;
+  padding: 13px 8px; text-align: left; border: 0; background: white; color: #454c52; box-shadow: none;
+}
+.account-nav button b { display: grid; place-items: center; width: 29px; height: 29px;
+  border-radius: 50%; background: var(--account-blue); color: white; }
+.account-nav button span { display: grid; font-size: .73rem; }
+.account-nav button:hover { background: #f0f5f9; transform: none; }
+.account-profile-form [role=status] { color: #136544; margin-bottom: 16px; }
+.account-profile-form input[aria-invalid=true] { border-color: #b34c57; }
+.account-profile-form .account-field { min-width: 0; }

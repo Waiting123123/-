@@ -57,7 +57,7 @@ public class LoginController {
         try {
             URI uri = URI.create(target);
             if (target.startsWith("/") && !target.startsWith("//") && uri.getRawAuthority() == null
-                    && Set.of("/main", "/category", "/product", "/cart", "/orders").contains(uri.getRawPath())) {
+                    && Set.of("/main", "/category", "/product", "/cart", "/orders", "/profile").contains(uri.getRawPath())) {
                 return uri.toASCIIString();
             }
         } catch (IllegalArgumentException ignored) {

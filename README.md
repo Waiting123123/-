@@ -41,10 +41,18 @@
 - 文本演示：<http://localhost:8080/demo>
 - 用户 JSON：<http://localhost:8080/demo/user?username=alice>
 - 用户页面：<http://localhost:8080/demo/user/page?username=alice>
-- 切换用户：<http://localhost:8080/demo/user/page?username=bob>
+- 使用 bob 登录后查看本人：<http://localhost:8080/demo/user/page?username=bob>
 - 不存在的用户：<http://localhost:8080/demo/user/page?username=not-exists>（预期 404）
 
-用户演示需要先准备对应数据库及示例用户。
+用户演示需要先准备对应数据库及示例用户。两个用户查询演示入口仅允许登录后查看本人，查询其他账号与不存在的账号均返回 404。
+
+## 个人中心与资料编辑（FR-U-03）
+
+从“我的”进入[个人中心](http://127.0.0.1:8080/profile)。游客先登录，随后返回资料页。沿用 EditProfile 原型，只保留显示名称和联系方式。显示名称必填，最多 50 个字符。邮箱与手机号可留空，分别最多 100 和 30 个字符。手机号接受 7 至 15 位数字，可使用前导加号、空格与短横线。当前版本未提供修改密码功能。
+
+用户编号来自登录会话。保存时校验表单令牌、字段白名单、用户角色、启用状态和登录版本。实际修改后更新当前会话的版本，其他浏览器的旧会话下次访问需要重新登录。资料保存不更新订单表。
+
+运行 `.\mvnw.cmd "-Dtest=ProfileIntegrationTest,LoginIntegrationTest" test` 验证资料读写、登录跳转、越权和失效会话。另在临时教学库通过实际 HTTP 请求保存资料，核对当前登录仍有效，提交其他用户编号返回 403，其他用户资料与本人历史订单的收货人、电话和地址均保持不变。
 
 欢迎页和首页模板位于 `src/main/resources/templates`，配套 CSS 和两页引用的 14 张图片位于 `src/main/resources/static`；链接使用 Thymeleaf URL 表达式，页面地址不带 `.html`。老师原型目录未修改。
 

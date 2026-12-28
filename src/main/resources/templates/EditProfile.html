@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyPetStore | 个人资料</title>
+  <link rel="stylesheet" th:href="@{/css/jpetstore.css}">
+</head>
+<body class="account-page">
+<div class="mpa-shell account-shell">
+  <header th:replace="~{Cart :: header}"></header>
+  <main class="account-main">
+    <section class="account-hero">
+      <div class="profile-heading">
+        <span>MY ACCOUNT</span>
+        <h1 th:text="${customerName}"></h1>
+        <p>在这里管理你的显示名称和联系方式。</p>
+      </div>
+    </section>
+    <div class="account-layout">
+      <aside class="account-nav">
+        <span>ACCOUNT CENTER</span><h2>账户中心</h2>
+        <a class="is-active" aria-current="page" th:href="@{/profile}"><b>♙</b><span>个人资料<small>显示名称与联系方式</small></span><i>→</i></a>
+        <a th:href="@{/orders}"><b>▤</b><span>我的订单<small>支付与配送进度</small></span><i>→</i></a>
+        <form method="post" th:action="@{/logout}">
+          <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+          <button type="submit"><b>↪</b><span>退出登录<small>安全退出当前账户</small></span><i>→</i></button>
+        </form>
+      </aside>
+      <form class="account-profile-form" th:action="@{/profile}" method="post">
+        <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
+        <section class="account-form-section">
+          <header>
+            <div><span>PERSONAL INFO</span><h2>个人信息</h2></div>
+            <p>修改资料不会更改已下单的收货信息。</p>
+          </header>
+          <p role="status" th:if="${notice}" th:text="${notice}"></p>
+          <div class="account-form-grid">
+            <label class="account-field account-field--wide" for="displayName">
+              <span>显示名称</span>
+              <input id="displayName" name="displayName" autocomplete="nickname" maxlength="50" required
+                     th:value="${profile.displayName}" th:attr="aria-invalid=${errors.containsKey('displayName')}">
+              <small class="is-error" role="alert" th:if="${errors['displayName']}" th:text="${errors['displayName']}"></small>
+            </label>
+            <label class="account-field" for="email">
+              <span>邮箱（选填）</span>
+              <input id="email" type="email" name="email" autocomplete="email" maxlength="100"
+                     th:value="${profile.email}" th:attr="aria-invalid=${errors.containsKey('email')}">
+              <small class="is-error" role="alert" th:if="${errors['email']}" th:text="${errors['email']}"></small>
+            </label>
+            <label class="account-field" for="phone">
+              <span>手机号（选填）</span>
+              <input id="phone" type="tel" name="phone" autocomplete="tel" maxlength="30"
+                     th:value="${profile.phone}" th:attr="aria-invalid=${errors.containsKey('phone')}">
+              <small class="is-error" role="alert" th:if="${errors['phone']}" th:text="${errors['phone']}"></small>
+            </label>
+          </div>
+        </section>
+        <div class="account-form-actions">
+          <a th:href="@{/main}">取消</a><button type="submit">保存资料 <span>→</span></button>
+        </div>
+      </form>
+    </div>
+  </main>
+  <footer class="site-footer home-footer account-footer">
+    <a class="brand" th:href="@{/main}"><span class="brand__badge"><img th:src="@{/images/logo.png}" alt=""></span>MyPetStore</a>
+    <p>认真挑选每一份陪伴。</p><span>© 2026 MyPetStore</span>
+  </footer>
+</div>
+</body>
+</html>

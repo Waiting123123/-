@@ -25,10 +25,7 @@
         <input id="username" name="username" type="text" th:value="${username}" required>
         <button type="submit">查询</button>
     </form>
-    <nav aria-label="示例用户">
-        <a th:href="@{/demo/user/page(username='alice')}">查看 alice</a>
-        <a th:href="@{/demo/user/page(username='bob')}">查看 bob</a>
-    </nav>
+    <p>仅可查询当前登录账号。<a th:href="@{/profile}">返回个人中心</a></p>
 
     <table aria-label="用户信息">
         <tbody>

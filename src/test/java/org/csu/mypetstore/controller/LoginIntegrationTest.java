@@ -87,6 +87,11 @@ class LoginIntegrationTest {
     }
 
     @Test
+    void returnsToProfileAfterLogin() throws Exception {
+        login("/profile", "/profile");
+    }
+
+    @Test
     void returnsToFilteredListWithRotatedToken() throws Exception {
         String target = "/category?categoryId=1&keyword=%E7%8A%AC&page=2";
         var session = login(target, target);
