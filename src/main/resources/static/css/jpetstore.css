@@ -4782,3 +4782,7 @@ button.cart-checkout { border: 0; width: 100%; cursor: pointer; }
 .account-profile-form [role=status] { color: #136544; margin-bottom: 16px; }
 .account-profile-form input[aria-invalid=true] { border-color: #b34c57; }
 .account-profile-form .account-field { min-width: 0; }
+.security-form-card [role=alert] { color: var(--danger); font-size: .85rem; }
+.account-login-form [role=status] { color: var(--ok); font-size: .85rem; }
+.security-form-card .account-field small, .security-guide small { font-size: .76rem; }
+.security-form-card .account-field small:not(.is-error):not(.is-match), .security-guide small { color: #596771; }

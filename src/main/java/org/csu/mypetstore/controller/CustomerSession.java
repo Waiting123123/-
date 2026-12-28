@@ -26,7 +26,7 @@ public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns("/main", "/category", "/product", "/login",
-                "/logout", "/profile", "/demo/user", "/demo/user/page",
+                "/logout", "/profile", "/profile/password", "/demo/user", "/demo/user/page",
                 "/checkout", "/orders", "/orders/**", "/cart", "/cart/**");
     }
 
@@ -52,7 +52,7 @@ public class CustomerSession implements WebMvcConfigurer, HandlerInterceptor {
             String target = "/login";
             if (path.startsWith("/cart") || path.equals("/checkout")) target += "?returnTo=/cart";
             if (path.startsWith("/orders")) target += "?returnTo=/orders";
-            if (path.equals("/profile")) target += "?returnTo=/profile";
+            if (path.equals("/profile") || path.equals("/profile/password")) target += "?returnTo=" + path;
             response.sendRedirect(request.getContextPath() + target);
             return false;
         }

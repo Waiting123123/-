@@ -27,6 +27,7 @@
         <form th:action="@{/login}" method="post">
           <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
           <input type="hidden" name="returnTo" th:value="${returnTo}">
+          <p role="status" th:if="${passwordChanged}">密码已修改，请使用新密码重新登录。</p>
           <p role="alert" th:if="${loginError}" th:text="${loginError}"></p>
           <label class="account-field" for="username"><span>用户名</span><input id="username" type="text" name="username" maxlength="50" th:value="${username}" placeholder="请输入用户名" autocomplete="username" required /></label>
           <label class="account-field" for="password"><span>密码</span><input id="password" type="password" name="password" placeholder="请输入密码" autocomplete="current-password" required /></label>

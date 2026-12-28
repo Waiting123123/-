@@ -22,6 +22,7 @@
         <span>ACCOUNT CENTER</span><h2>账户中心</h2>
         <a class="is-active" aria-current="page" th:href="@{/profile}"><b>♙</b><span>个人资料<small>显示名称与联系方式</small></span><i>→</i></a>
         <a th:href="@{/orders}"><b>▤</b><span>我的订单<small>支付与配送进度</small></span><i>→</i></a>
+        <a th:href="@{/profile/password}"><b>◇</b><span>账户安全<small>修改登录密码</small></span><i>→</i></a>
         <form method="post" th:action="@{/logout}">
           <input type="hidden" name="_csrf" th:value="${session.csrfToken}">
           <button type="submit"><b>↪</b><span>退出登录<small>安全退出当前账户</small></span><i>→</i></button>

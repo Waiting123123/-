@@ -50,7 +50,8 @@ class ProfileIntegrationTest extends CustomerSessionFixture {
         assertThat(before).isNotEmpty();
         var other = db.queryForMap("SELECT display_name,email,phone FROM store_user WHERE id=2");
         assertThat(view()).contains("林同学", "alice@example.test", "保存资料")
-                .doesNotContain("bob@example.test", "password_hash", "修改密码", "会员编号");
+                .contains("/profile/password", "修改登录密码")
+                .doesNotContain("bob@example.test", "password_hash", "会员编号");
         mvc.perform(form("  新名字  ", " new@example.test ", "+86 138-0000-0011")).andExpect(redirectedUrl("/profile"));
         assertThat(view()).contains("新名字","new@example.test","+86 138-0000-0011");
         assertThat(mvc.perform(get("/main").session(session)).andReturn().getResponse().getContentAsString())
