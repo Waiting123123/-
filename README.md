@@ -2,6 +2,8 @@
 
 《软件开发架构平台》课程实验项目。每轮功能变更通过 Git 提交保留版本，便于查看开发过程。
 
+[实验一双端验收记录](docs/实验一验收.md) 包含 AC-01 至 AC-34、V01 至 V18、数据库结果、修复说明与复测命令。
+
 ## 工程入口
 
 - 仓库根目录是用户端，端口 8080。
@@ -14,7 +16,7 @@
 - `User` 实体映射 `store_user`，`UserMapper` 提供基础数据访问。
 - `UserService` 按用户名查询，只读取并返回用户展示所需的五个字段，不读取密码散列。
 - `/demo` 返回 UTF-8 文本；`/demo/user` 返回 JSON；`/demo/user/page` 渲染用户查询页面。
-- 用户查询演示接口仅在 `dev` 环境启用，默认用户名为 `alice`，用户不存在时返回 404。
+- 用户查询演示接口仅在 `dev` 环境启用，登录后只可查询本人，默认用户名为 `alice`，查询其他用户或不存在的账号返回 404。
 - `UserServiceTest` 覆盖 DTO 转换、空结果和数据库访问异常原样抛出。
 - `HomeService` 复用 `CategoryMapper`、`ProductMapper` 提供首页取数，由 ProductController 传入 Main 模板。
 

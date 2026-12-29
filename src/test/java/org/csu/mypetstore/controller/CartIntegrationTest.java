@@ -79,6 +79,9 @@ class CartIntegrationTest extends CustomerSessionFixture {
         carts.add(1, 4, 1);
         var row = carts.read(1).lines().getFirst().item();
         signInAs(2L);
+        mvc.perform(post("/cart/update").session(session).param("_csrf", "test").param("userId", "1")
+                .param("id", row.getId().toString()).param("version", "0").param("quantity", "2"))
+                .andExpect(status().isForbidden());
         mvc.perform(post("/cart/remove").session(session).param("_csrf", "test")
                 .param("id", row.getId().toString()).param("version", "0")).andExpect(status().isForbidden());
         carts.update(1, row.getId(), 0, 2);
@@ -116,6 +119,18 @@ class CartIntegrationTest extends CustomerSessionFixture {
         assertThatThrownBy(() -> carts.add(1, available.getLast().getId(), 1)).hasMessageContaining("20");
         assertThat(carts.read(1).lines()).hasSize(20);
         assertThat(carts.count(1)).isEqualTo(21);
+    }
+
+    @Test
+    void invalidQuantitiesNeverCreateRows() throws Exception {
+        emptyForTest();
+        for (String quantity : new String[]{"0", "-1", "100", "1.5"}) {
+            var result = mvc.perform(post("/cart/add").session(session).param("_csrf", "test")
+                    .param("productId", "16").param("quantity", quantity));
+            if ("1.5".equals(quantity)) result.andExpect(status().isBadRequest());
+            else result.andExpect(redirectedUrl("/cart")).andExpect(flash().attributeExists("warning"));
+            assertThat(carts.read(1).lines()).isEmpty();
+        }
     }
 
     @Test
@@ -199,6 +214,21 @@ class CartIntegrationTest extends CustomerSessionFixture {
     }
 
     @Test
+    void excessiveAmountBlocksCheckoutBeforeSubmission() throws Exception {
+        emptyForTest();
+        carts.add(1, 4, 2);
+        Product patch = new Product();
+        patch.setId(4L);
+        patch.setPrice(new java.math.BigDecimal("5000000000.00"));
+        products.updateById(patch);
+        String html = mvc.perform(get("/cart").session(session)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("订单金额超出上限").doesNotContain("去结算");
+        mvc.perform(get("/checkout").session(session)).andExpect(redirectedUrl("/cart"));
+        assertThat(carts.count(1)).isEqualTo(2);
+    }
+
+    @Test
     void placesWholeCartAndRestrictsReceipt() throws Exception {
         emptyForTest();
         carts.add(1, 4, 2);
@@ -207,7 +237,7 @@ class CartIntegrationTest extends CustomerSessionFixture {
         String token = checkout();
         var request = post("/checkout").session(session).param("_csrf", "test")
                 .param("confirmation", token).param("action", "place").param("total", "0.01")
-                .param("recipient", " 张三 ").param("phone", "123").param("address", "长沙");
+                .param("recipient", " 张三 ").param("phone", "123").param("address", "长沙<script>alert(1)</script>");
         String url = mvc.perform(request).andExpect(redirectedUrlPattern("/orders/*"))
                 .andReturn().getResponse().getRedirectedUrl();
         assertThat(carts.count(1)).isZero();
@@ -219,6 +249,7 @@ class CartIntegrationTest extends CustomerSessionFixture {
         var html = mvc.perform(get(url).session(session)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).contains("待支付", "¥" + cart.total(), "张三", "长沙");
+        assertThat(html).contains("&lt;script&gt;alert(1)&lt;/script&gt;").doesNotContain("<script>alert(1)</script>");
         for (var line : cart.lines()) assertThat(html).contains(line.product().getSku(), "¥" + line.subtotal());
         signInAs(2L);
         mvc.perform(get(url).session(session)).andExpect(status().isForbidden());

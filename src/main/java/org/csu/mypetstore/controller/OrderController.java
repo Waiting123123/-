@@ -163,6 +163,8 @@ public class OrderController {
                 case NOT_PENDING -> flash.addFlashAttribute("notice", "只有待支付订单可以取消。");
             }
             return "redirect:/orders/" + key;
+        } catch (OrderService.StockRestoreConflict ex) {
+            return error(response, model, 409, "库存恢复超过上限，订单未取消，请联系管理员。");
         } catch (org.springframework.dao.DataAccessException | org.springframework.transaction.TransactionException
                  | IllegalStateException ex) {
             org.slf4j.LoggerFactory.getLogger(OrderController.class).error("取消订单失败，订单 ID {}", key, ex);

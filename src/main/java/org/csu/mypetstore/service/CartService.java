@@ -16,7 +16,17 @@ import java.util.stream.Collectors;
 @Service
 public class CartService {
     public record Line(CartItem item, Product product, BigDecimal subtotal, String problem) {}
-    public record Cart(List<Line> lines, int quantity, BigDecimal total, boolean hasInvalid) {}
+    public record Cart(List<Line> lines, int quantity, BigDecimal total, boolean hasInvalid) {
+        // 明细金额和订单总额均为 DECIMAL(12,2)，有效明细金额均为正数。
+        private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999.99");
+
+        public String checkoutProblem() {
+            if (lines.isEmpty()) return "购物车为空，无法结算";
+            if (hasInvalid) return "部分商品不可结算，请调整数量或移除后重新确认";
+            if (total.compareTo(MAX_AMOUNT) > 0) return "订单金额超出上限，请减少数量或移除商品";
+            return null;
+        }
+    }
 
     public static class Forbidden extends RuntimeException {}
     public static class Rejected extends RuntimeException {

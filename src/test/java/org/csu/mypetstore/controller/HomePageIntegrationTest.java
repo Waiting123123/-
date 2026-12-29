@@ -17,6 +17,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional(readOnly = true)
 class HomePageIntegrationTest {
     @Test
+    @Transactional
+    void ranksSoldOutItemsButExcludesDrafts(@Autowired org.springframework.jdbc.core.JdbcTemplate db,
+                                             @Autowired org.csu.mypetstore.service.HomeService home) {
+        db.update("update product set sort_order=10 where status='ON_SALE'");
+        db.update("update product set created_at='2030-01-01',sort_order=0 where id in (4,6,8,12)");
+        assertThat(home.findNewArrivals()).extracting(p -> p.getId()).containsExactly(8L, 6L, 4L);
+        assertThat(home.findFeaturedProducts()).extracting(p -> p.getId()).hasSize(4)
+                .startsWith(4L, 6L, 8L).doesNotContain(12L);
+    }
+
+    @Test
     void rendersTeachingCatalog(@Autowired WebApplicationContext context) throws Exception {
         String html = MockMvcBuilders.webAppContextSetup(context).build().perform(get("/main"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

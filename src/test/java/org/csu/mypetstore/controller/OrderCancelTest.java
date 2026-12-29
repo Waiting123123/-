@@ -60,6 +60,18 @@ class OrderCancelTest extends CustomerSessionFixture {
     }
 
     @Test
+    void stockLimitReturnsConflictInsteadOfSystemError() throws Exception {
+        long id = id(1);
+        long productId = orders.receipt(1, id).lines().getFirst().getProductId();
+        var product = products.selectById(productId);
+        product.setStock(Integer.MAX_VALUE);
+        products.updateById(product);
+        var html = mvc.perform(post("/orders/" + id + "/cancel").session(session).param("_csrf", "test"))
+                .andExpect(status().isConflict()).andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("订单未取消").doesNotContain("SQLException");
+    }
+
+    @Test
     void rejectsInvalidAccessAndPaidStates() throws Exception {
         long id = id(1);
         String url = "/orders/" + id + "/cancel";

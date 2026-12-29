@@ -89,6 +89,97 @@ class OrderRaceTest {
     }
 
     @Test
+    void concurrentAddsMergeAndRejectStaleVersion() throws Exception {
+        var gate = new CyclicBarrier(2);
+        Callable<Void> add = () -> {
+            gate.await(5, TimeUnit.SECONDS);
+            carts.add(1, 4, 1);
+            return null;
+        };
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(add);
+            var second = pool.submit(add);
+            first.get(15, TimeUnit.SECONDS);
+            second.get(15, TimeUnit.SECONDS);
+        }
+        var rows = carts.read(1).lines().stream().filter(l -> l.product().getId() == 4).toList();
+        assertThat(rows).hasSize(1);
+        var item = rows.getFirst().item();
+        assertThat(item.getQuantity()).isEqualTo(2);
+        assertThat(item.getVersion()).isOne();
+        assertThatThrownBy(() -> carts.update(1, item.getId(), 0, 1)).isInstanceOf(CartService.Rejected.class);
+        assertThat(carts.count(1)).isEqualTo(3);
+    }
+
+    private void assertNoPurchase(Snapshot initial, String reason) {
+        String products = "select id,stock,version from product where id in (4,6) order by id";
+        var before = db.queryForList(products);
+        int headers = count("select count(*) from sales_order");
+        int lines = count("select count(*) from sales_order_item");
+        assertThatThrownBy(() -> orders.place(1, initial, "token", shipping))
+                .isInstanceOf(CartService.Rejected.class).hasMessageContaining(reason);
+        assertThat(count("select count(*) from sales_order")).isEqualTo(headers);
+        assertThat(count("select count(*) from sales_order_item")).isEqualTo(lines);
+        assertThat(db.queryForList(products)).isEqualTo(before);
+        assertThat(snapshot(1)).isEqualTo(initial);
+    }
+
+    @Test
+    void oneUnavailableLineRejectsEntireOrder() {
+        carts.add(1, 4, 2);
+        var initial = snapshot(1);
+        try {
+            db.update("update product set stock=0 where id=6");
+            assertNoPurchase(initial, "不可结算");
+            db.update("update product set stock=1,status='DRAFT' where id=6");
+            assertNoPurchase(initial, "不可结算");
+        } finally {
+            db.update("update product set stock=1,status='ON_SALE' where id=6");
+        }
+    }
+
+    @Test
+    void rejectAmountOverflowAndKeepHistoricalPricesAfterCatalogChanges() {
+        var original = carts.read(1).lines().getFirst().product();
+        try {
+            db.update("update product set price=9999999999.99 where id=6");
+            assertThat(carts.read(1).checkoutProblem()).isNull();
+            carts.add(1, 4, 1);
+            assertNoPurchase(snapshot(1), "金额超出");
+            db.update("update product set price=? where id=6", original.getPrice());
+            var total = carts.read(1).total();
+            long id = orders.place(1, snapshot(1), "token", shipping);
+            db.update("update product set name='Changed',cover_image='images/logo.png',price=0.01,status='DRAFT' where id=6");
+            assertThat(orders.pay(1, id, OrderService.Simulation.SUCCESS)).isEqualTo(OrderService.PaymentResult.PAID);
+            var receipt = orders.receipt(1, id);
+            assertThat(receipt.order().getTotalAmount()).isEqualByComparingTo(total);
+            var row = receipt.lines().stream().filter(l -> l.getProductId() == 6).findFirst().orElseThrow();
+            assertThat(row.getProductNameSnapshot()).isEqualTo(original.getName());
+            assertThat(row.getCoverImageSnapshot()).isEqualTo(original.getCoverImage());
+            assertThat(row.getUnitPrice()).isEqualByComparingTo(original.getPrice());
+        } finally {
+            db.update("update product set name=?,cover_image=?,price=?,status='ON_SALE' where id=6",
+                    original.getName(), original.getCoverImage(), original.getPrice());
+        }
+    }
+
+    @Test
+    void restorationOverflowRollsBackEarlierLine() {
+        carts.add(1, 4, 2);
+        long id = orders.place(1, snapshot(1), "token", shipping);
+        db.update("update product set stock=2147483647 where id=6");
+        String query = "select id,stock,version from product where id in (4,6) order by id";
+        var before = db.queryForList(query);
+        assertThatThrownBy(() -> orders.cancel(1, id)).isInstanceOf(OrderService.StockRestoreConflict.class);
+        assertThat(db.queryForList(query)).isEqualTo(before);
+        var order = orders.receipt(1, id).order();
+        assertThat(order.getStatus()).isEqualTo("PENDING_PAYMENT");
+        assertThat(order.getCancelledAt()).isNull();
+        db.update("update product set stock=0 where id=6");
+        assertThat(orders.cancel(1, id)).isEqualTo(OrderService.CancelResult.CANCELLED);
+    }
+
+    @Test
     void sameCartOnlyOnce() throws Exception {
         race(1);
     }
@@ -106,6 +197,7 @@ class OrderRaceTest {
         int headers = count("select count(*) from sales_order");
         int lines = count("select count(*) from sales_order_item");
         int stock = count("select stock from product where id=4");
+        var versions = db.queryForList("select id,version from product where id in (4,6) order by id");
         db.execute("CREATE TRIGGER fail_cleanup BEFORE DELETE ON cart_item FOR EACH ROW "
                 + "BEGIN IF OLD.product_id=6 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback test'; END IF; END");
         try {
@@ -117,6 +209,7 @@ class OrderRaceTest {
         assertThat(count("select count(*) from sales_order")).isEqualTo(headers);
         assertThat(count("select count(*) from sales_order_item")).isEqualTo(lines);
         assertThat(count("select stock from product where id=4")).isEqualTo(stock);
+        assertThat(db.queryForList("select id,version from product where id in (4,6) order by id")).isEqualTo(versions);
         assertThat(count("select stock from product where id=6")).isOne();
         assertThat(snapshot(1)).isEqualTo(initial);
     }

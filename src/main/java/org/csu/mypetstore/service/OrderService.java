@@ -68,7 +68,9 @@ public class OrderService {
             throw new CartService.Rejected("确认已失效，请重新确认");
         }
         var cart = carts.lockForCheckout(userId);
-        if (cart.lines().isEmpty() || cart.hasInvalid() || !snapshot.entries().equals(entries(cart))) {
+        String problem = cart.checkoutProblem();
+        if (problem != null) throw new CartService.Rejected(problem);
+        if (!snapshot.entries().equals(entries(cart))) {
             throw new CartService.Rejected("购物车、价格或库存已变化，请重新确认");
         }
 
@@ -154,6 +156,7 @@ public class OrderService {
     }
 
     public enum CancelResult { CANCELLED, ALREADY_CANCELLED, NOT_PENDING, FORBIDDEN }
+    public static class StockRestoreConflict extends RuntimeException {}
 
     @Transactional
     public CancelResult cancel(long userId, long orderId) {
@@ -175,8 +178,9 @@ public class OrderService {
         for (var line : lines) {
             int restored = products.update(null, Wrappers.<Product>lambdaUpdate()
                     .eq(Product::getId, line.getProductId())
+                    .le(Product::getStock, Integer.MAX_VALUE - line.getQuantity())
                     .setSql("stock = stock + {0}, version = version + 1", line.getQuantity()));
-            if (restored != 1) throw new IllegalStateException("订单库存恢复失败");
+            if (restored != 1) throw new StockRestoreConflict();
         }
         return CancelResult.CANCELLED;
     }

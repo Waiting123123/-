@@ -4750,6 +4750,7 @@ button.cart-checkout { border: 0; width: 100%; cursor: pointer; }
   .order-progress small { white-space: normal; }
 }
 
+.order-detail-main > .order-progress { min-width: 0; }
 .order-detail-actions form:only-child { grid-column: 1 / -1; }
 .order-detail-actions button { width: 100%; cursor: pointer; }
 .order-card > footer > div { flex-wrap: wrap; }

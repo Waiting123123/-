@@ -102,7 +102,8 @@
             </ul>
             <div class="cart-grand-total"><span>应付总额</span><strong th:text="|¥${amount}|"></strong></div>
             <p role="alert" th:if="${cart.hasInvalid}">失效商品未计入金额，请先调整数量或移除。</p>
-            <a class="cart-checkout" th:unless="${cart.hasInvalid}" th:href="@{/checkout}">去结算 <span>→</span></a>
+            <p role="alert" th:if="${!cart.hasInvalid and cart.checkoutProblem() != null}" th:text="${cart.checkoutProblem()}"></p>
+            <a class="cart-checkout" th:if="${cart.checkoutProblem() == null}" th:href="@{/checkout}">去结算 <span>→</span></a>
           </aside>
         </section>
       </th:block>

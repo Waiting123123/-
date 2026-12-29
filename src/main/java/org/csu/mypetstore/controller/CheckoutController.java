@@ -71,10 +71,10 @@ public class CheckoutController {
     private String render(HttpSession session, long userId, String customerName, Model model,
                           RedirectAttributes flash, Shipping shipping, String confirmation) {
         var cart = carts.read(userId);
-        if (cart.lines().isEmpty() || cart.hasInvalid()) {
+        String problem = cart.checkoutProblem();
+        if (problem != null) {
             session.removeAttribute(SNAPSHOT);
-            flash.addFlashAttribute("warning", cart.lines().isEmpty() ? "购物车为空，无法结算"
-                    : "部分商品不可结算，请调整数量或移除后重新确认");
+            flash.addFlashAttribute("warning", problem);
             return "redirect:/cart";
         }
 
